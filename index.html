@@ -3,429 +3,234 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inspección de generadores</title>
+<title>Reporte de subestación</title>
+<meta name="theme-color" content="#123047">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#1c2a30">
 <style>
-/* layout: una columna para terreno; barra superior, secciones plegables, barra de acción fija */
-:root{--bg:#eef0ee;--card:#fff;--ink:#1c2326;--mute:#5d696e;--line:#d3d9d8;--acc:#f2b705;--accink:#1c2326;--ok:#1f7a4a;--warn:#a86500;--bad:#b3261e;--head:#1c2a30;--headink:#f4f6f5;color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12181a;--card:#1b2326;--ink:#e8edec;--mute:#9aa8ac;--line:#313d41;--ok:#5cc98c;--warn:#f0a93a;--bad:#ff8177;--head:#0b1012;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#12181a;--card:#1b2326;--ink:#e8edec;--mute:#9aa8ac;--line:#313d41;--ok:#5cc98c;--warn:#f0a93a;--bad:#ff8177;--head:#0b1012;color-scheme:dark}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;padding-bottom:96px}
-h1,h2,h3,summary{font-family:"Barlow Condensed",Barlow,sans-serif;letter-spacing:.01em;text-wrap:balance}
-header{background:var(--head);color:var(--headink);border-bottom:4px solid var(--acc)}
-.wrap{max-width:820px;margin:0 auto;padding:0 16px}
-header .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding-top:12px;padding-bottom:12px}
-h1{font-size:26px;margin:0}
-h2{font-size:22px;margin:20px 0 10px}
-nav{display:flex;gap:6px}
-nav a{color:var(--headink);text-decoration:none;padding:8px 12px;border-radius:6px;font-weight:600}
-nav a.on{background:var(--acc);color:var(--accink)}
-button,.btn{font:600 15px Barlow,system-ui,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 14px;cursor:pointer;min-height:44px}
-button.primary{background:var(--acc);border-color:var(--acc);color:var(--accink)}
-button.danger{color:var(--bad)}
-button:disabled{opacity:.5;cursor:default}
-:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select,textarea{font:16px Barlow,system-ui,sans-serif;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);min-height:44px}
-textarea{min-height:76px;resize:vertical}
-label{display:block;font-size:13px;font-weight:600;color:var(--mute)}
-label>input,label>select,label>textarea{margin-top:4px}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:10px}
-details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
-summary{font-size:20px;font-weight:700;padding:12px 14px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
-summary span{font:600 14px Barlow,sans-serif;color:var(--mute)}
-.body{padding:0 14px 14px}
-.item{border-top:1px solid var(--line);padding:12px 0}
-.item p{margin:0 0 8px}
-.crit{font-size:12px;font-weight:600;color:var(--bad);border:1px solid var(--bad);border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
-.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg button{padding:8px 4px}
-.seg button[aria-pressed="true"]{color:var(--card);border-color:transparent}
+:root{--bg:#eef1f4;--card:#fff;--ink:#17232d;--mute:#5a6975;--line:#d2dae1;--acc:#0f6fb5;--ok:#1f7a4a;--bad:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10171d;--card:#19232b;--ink:#e7edf2;--mute:#9babb8;--line:#31404c;--acc:#3b9be0;--ok:#2f9c65;--bad:#d9534a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:32px}
+header{background:#123047;color:#fff;padding:14px 16px;border-bottom:4px solid #f2b705}
+h1{font-size:21px;margin:0 auto;max-width:640px}h2{font-size:18px;margin:22px 0 8px}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+label,.lab{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:10px}
+input,textarea{display:block;width:100%;font:inherit;font-size:17px;padding:11px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tabs button[aria-pressed="true"]{background:#123047;color:#fff;border-color:#f2b705}
+.quick{min-height:36px;font-size:14px;margin:-4px 0 12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+button{font:600 16px system-ui,sans-serif;min-height:46px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button[aria-pressed="true"]{color:#fff;border-color:transparent}
 .seg button[data-v="ok"][aria-pressed="true"]{background:var(--ok)}
-.seg button[data-v="obs"][aria-pressed="true"]{background:var(--warn)}
-.seg button[data-v="falla"][aria-pressed="true"]{background:var(--bad)}
-.seg button[data-v="na"][aria-pressed="true"]{background:var(--mute)}
-.extra{display:grid;gap:8px;margin-top:8px}
-.thumbs{display:flex;flex-wrap:wrap;gap:8px}
-.thumbs figure{margin:0;position:relative}
-.thumbs img{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-.thumbs figure button{position:absolute;top:-6px;right:-6px;min-height:28px;width:28px;padding:0;border-radius:50%}
-.hint{font-size:12px;color:var(--mute);margin-top:2px;display:block;font-weight:400}
-.out input{border:2px solid var(--bad)}
-.out .hint{color:var(--bad);font-weight:600}
-.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600;border:1px solid currentColor;white-space:nowrap}
-.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}.muted{color:var(--mute)}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.safety{border-left:6px solid var(--acc)}
-canvas{width:100%;max-width:360px;aspect-ratio:3/1;background:#fff;border:1px dashed var(--mute);border-radius:8px;touch-action:none;display:block}
-#toast{position:fixed;left:16px;right:16px;bottom:130px;max-width:500px;margin:auto;background:var(--head);color:var(--headink);border-left:6px solid var(--acc);border-radius:8px;padding:14px;font-weight:600;z-index:9}
-#panel{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8;overflow:auto}
-#panel .card{width:100%;max-width:420px;display:grid;gap:10px;margin:auto}
-#panel h2,#panel p{margin:0}
-.bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0;z-index:5}
-.bar .wrap{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-fieldset{border:0;padding:0;margin:0;min-width:0}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.seg button[data-v="no"][aria-pressed="true"]{background:var(--bad)}
+.actions{display:grid;gap:8px;margin-top:12px}
+pre{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+small{color:var(--mute)}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:500px;margin:auto;background:#123047;color:#fff;border-left:6px solid #f2b705;border-radius:8px;padding:14px;font-weight:600}
 </style>
 </head>
 <body>
-<header><div class="wrap"><h1>Inspección de generadores</h1><nav><a href="#inicio" id="n-inicio">Inspecciones</a><a href="#equipos" id="n-equipos">Equipos</a></nav></div></header>
-<main class="wrap" id="main"><p class="muted">Cargando…</p></main>
-<div class="bar" id="bar" hidden><div class="wrap" id="barin"></div></div>
+<header><h1>Reporte de subestación</h1></header>
+<main>
+<h2>Elige la subestación</h2>
+<div class="tabs" id="tabs"></div>
+<div id="form"></div>
+<h2>Mensaje</h2>
+<div class="card"><pre id="msg"></pre></div>
+<div class="actions">
+<button class="primary" data-a="pdf">Generar PDF</button>
+<button data-a="wa">Enviar por WhatsApp</button>
+<button data-a="copy">Copiar mensaje</button>
+<button data-a="nuevo">Nuevo reporte</button>
+</div>
+<h2>Historial</h2>
+<div id="hist"></div>
+<div class="actions"><button data-a="csv">Exportar historial (CSV)</button></div>
+<p><small>El historial se guarda solo en este teléfono. Se guarda al generar el PDF, enviar o copiar.</small></p>
+</main>
+<div id="toast" role="alert" hidden></div>
 <script src="jspdf.js"></script>
 <script src="autotable.js"></script>
 <script>
 "use strict";
-// [título, [ítems]] ; "*" al inicio = ítem crítico
-const CHECKS=[
-["Sala y seguridad",["Acceso despejado, sala limpia y sin materiales ajenos","*Extintor vigente y accesible","*Parada de emergencia operativa","Ventilación, persianas y ductos sin obstrucciones","Señalética de riesgo eléctrico y partida automática","*Protecciones de partes móviles y calientes instaladas"]],
-["Motor y lubricación",["*Nivel de aceite correcto","*Sin fugas de aceite","Correas en buen estado y con tensión correcta","Filtro de aire limpio","Soportes antivibratorios y pernos firmes"]],
-["Refrigeración",["*Nivel de refrigerante correcto","*Sin fugas en radiador, mangueras y abrazaderas","Panal del radiador limpio","Calefactor de block operativo"]],
-["Combustible",["*Nivel de combustible suficiente","*Sin fugas en estanque, líneas y conexiones","Filtro separador drenado, sin agua","Pretil o contención limpio y sin derrames","Válvulas y venteo en buen estado"]],
-["Baterías y sistema de partida",["*Bornes limpios, apretados y sin sulfatación","Nivel de electrolito (si aplica)","*Cargador de baterías operativo","Motor de partida y alternador de carga sin anomalías"]],
-["Alternador y potencia",["*Cables y terminales sin daños ni recalentamiento","*Puesta a tierra conectada y firme","*Interruptor de salida en buen estado","Ventilación del alternador despejada"]],
-["Tablero de control y transferencia",["*Controlador sin alarmas activas","*Selector en AUTO al finalizar","*Tablero de transferencia (ATS) en buen estado","Indicadores, luces y pantalla operativos"]],
-["Escape",["*Sin fugas de gases de escape","Silenciador y tubería firmes y aislados","Color de humos normal durante la prueba"]],
-["Prueba de funcionamiento",["*Partida al primer intento","Sin ruidos ni vibraciones anormales","*Transferencia y retransferencia correctas","Enfriamiento y detención normales"]]];
-const ITEMS=[];CHECKS.forEach(([g,l],i)=>l.forEach((t,j)=>ITEMS.push({id:`c${i}_${j}`,g,i,crit:t[0]==="*",t:t.replace(/^\*/,"")})));
-const EQ=[["codigo","Código o nombre del equipo"],["cliente","Cliente"],["ubicacion","Ubicación"],["marca","Marca"],["modelo","Modelo"],["serie","N° de serie"],["kva","Potencia (kVA)"],["comb","Combustible"],["vnom","Tensión nominal línea-línea (V)"],["fnom","Frecuencia nominal (Hz)"],["vbat","Sistema de baterías (12 o 24 V)"]];
-const num=v=>{const s=String(v??"").trim().replace(",",".");return s===""||isNaN(+s)?null:+s};
-// lecturas: [id, etiqueta, rango(equipo)]
-const volt=e=>{const v=num(e.vnom);return v?[v*.95,v*1.05]:null};
-const READS=[["horo","Horómetro (h)"],["dur","Duración de la prueba (min)"],["comb_pct","Nivel de combustible (%)",()=>[50,100]],
-["v12","Voltaje L1-L2 (V)",volt],["v23","Voltaje L2-L3 (V)",volt],["v31","Voltaje L3-L1 (V)",volt],
-["a1","Corriente L1 (A)"],["a2","Corriente L2 (A)"],["a3","Corriente L3 (A)"],
-["hz","Frecuencia (Hz)",e=>{const f=num(e.fnom);return f?[f*.98,f*1.02]:null}],["kw","Potencia activa (kW)"],
-["vbr","Batería en reposo (V)",e=>{const k=(num(e.vbat)||12)/12;return[12.4*k,13.8*k]}],
-["vbc","Batería con motor en marcha (V)",e=>{const k=(num(e.vbat)||12)/12;return[13.2*k,14.8*k]}],
-["pace","Presión de aceite (bar)",()=>[2,7]],["temp","Temperatura refrigerante (°C)",()=>[60,95]],["rpm","Velocidad (rpm)"]];
-const RES={ok:["Operativo","ok"],obs:["Operativo con observaciones","warn"],fs:["Fuera de servicio","bad"]};
-const EST={ok:"OK",obs:"Observación",falla:"Falla",na:"N/A"};
-
+// campo: [id, etiqueta, tipo (n=número, t=texto, a=varias líneas, d=fecha), opciones]
+const TPL={
+ tesoro:{nombre:"Tesoro",cards:[
+  [null,[["mw","Consumo (MW)","n"],["eq","Equipo en servicio","t",{def:"FH"}],["tap","TAP","n"],["v1","Barra alta (kV)","n"],["v2","Barra media (kV)","n"]]],
+  ["Revisiones",[["rel","Relés","a",{q:"Relés sin alarmas"}],["bat","Sala de baterías","a",{q:"Sala baterías sin novedad."}],["fil","Sala de filtros","a",{q:"Sala de filtros sin novedades."}]]],
+  ["Otros",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ esperanza:{nombre:"Esperanza",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","MW","n"],["mvar","MVAR","n"]]],
+  ["Tensión de barra",[["kv1","Barra alta (kV)","n"],["kv2","Barra media (kV)","n"]]],
+  ["Transformadores",[["tap","Tap","n"]]],
+  ["Potencia OXE H9",[["h9mw","MW","n"],["h9mvar","MVAR","n"]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a"]]],
+  ["Aire acondicionado",[["aa","Equipos","t",{q:"Equipos operativos"}],["temp","Temperaturas (separadas por coma)","n"]]],
+  ["Switchgear 932SG001",[["sf6","Niveles SF6","t",{q:"Niveles SF6 óptimos."}],["reles","Relés de protección / alarmas","a",{q:"Sin alarmas"}]]],
+  ["Filtro de armónicos",[["fa","Filtro A","t",{q:"completo"}],["fb","Filtro B","t",{q:"completo"}],["fc","Filtro C","t",{q:"completo"}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento\nSin alarma."}]]],
+  ["Gabinete de seguridad",[["gab","Estado","a"]]],
+  ["Otros",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ dmc:{nombre:"DMC",titulo:"Reporte S/E DMC 220kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","MW","n",{f:"{v} MW"}],["mvar","MVAR","n",{f:"{v} MVAR"}]]],
+  ["Tensión de barra",[["b1","Barra 1 (kV)","n",{f:"Barra 1: {v} kV"}],["b2","Barra 2 (kV o estado)","n",{f:"Barra 2: {v}",u:"kV",q:"No energizada"}]]],
+  ["Transformador 1",[["t1tap","Tap","n",{f:"Tap {v}"}],["t1ac","Nivel de aceite","t",{q:"Nivel de aceite ok"}],["t1ta","Temperatura aceite (°C)","n",{f:"Temperatura aceite {v} °C"}],["t1td","Temperatura devanado (°C)","n",{f:"Temperatura devanado {v} °C"}],["t1an","Analizador de fase","t",{q:"Analizador de fase, sin alarma."}],["t1ev","Tapcom, eventos","a",{h:"Tapcom eventos:",q:"Sin eventos"}]]],
+  ["Transformador 2",[["t2tap","Tap (opcional)","n",{f:"Tap {v}",opt:1}],["t2ac","Nivel de aceite","t",{q:"Nivel de aceite ok"}],["t2ta","Temperatura aceite (°C)","n",{f:"Temperatura aceite {v} °C"}],["t2td","Temperatura devanado (°C)","n",{f:"Temperatura devanado {v} °C"}],["t2an","Analizador de gases","t",{q:"Analizador de gases, sin alarmas"}]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nFM200 operativo"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Sin alarmas"}]]],
+  ["Aire acondicionado",[["aa","Equipos","t",{q:"Equipos operativos"}],["temp","Temperaturas (una sala por línea)","a",{h:"Temperatura:",nocopy:1}],["sf6","Niveles SF6","t",{q:"Niveles SF6 óptimos."}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento sin alarmas."}]]],
+  ["Gabinete de seguridad S/E",[["gab","Estado","a"]]],
+  ["Observaciones",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ antucoya:{nombre:"Antucoya",titulo:"Reporte SE Antucoya 220/110kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencia general",[["p","P (MW)","n",{f:"P: {v} MW"}],["qq","Q (MVAR)","n",{f:"Q: {v} MVAR"}]]],
+  ["Tensión de barra",[["jt3","JT3 (kV)","n",{f:"JT3: {v} kV"}],["ht3","HT3 (kV)","n",{f:"HT3: {v} kV"}]]],
+  ["Equipos de patio 110kV HT3",[["pr1","Pararrayos","t",{f:"Pararrayos: {v}",q:"OK"}],["est","Estado HT3","t",{f:"HT3: {v}",q:"cerrado"}],["tc","TC","t",{f:"TC: {v}",q:"OK"}],["int","Interruptor HT3","t",{f:"Interruptor HT3: {v}",q:"nivel SF6 normal"}]]],
+  ["Transformador",[["tap","Tap y modo","n",{f:"Tap {v}"}],["vent","Prueba de ventiladores","t",{f:"Prueba ventiladores {v}",q:"s/o"}]]],
+  ["Equipos de patio 220kV JT3",[["pr2","Pararrayos","t",{f:"Pararrayos {v}",q:"OK"}],["hib","Equipo híbrido","a",{q:"Equipo híbrido: niveles normales de SF6 en interruptores y desconectadores (3 polos)"}],["nov","Novedades a monitorear (opcional)","a",{opt:1}]]],
+  ["Generador de servicios auxiliares",[["gen","Prueba y estado","a",{q:"Prueba en manual sin observaciones, queda en automático con breaker cerrado"}],["comb","Nivel de combustible (%)","n",{f:"Nivel de combustible {v}%"}],["genobs","Observación del generador (opcional)","a",{opt:1}]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Se encuentra operativa"}]]],
+  ["Cargadores de baterías / sala de baterías",[["vout","Vout (Vcc)","n",{f:"Vout: {v} Vcc"}],["carg","Alarmas","t",{q:"Sin alarmas"}]]],
+  ["Aire acondicionado",[["aa","Estado y temperatura","a",{nocopy:1}]]],
+  ["Relés de protección / alarmas",[["reles","Estado","a",{q:"Sin alarmas"}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento sin alarmas."}]]],
+  ["Observaciones",[["obs","Observaciones (opcional)","a",{opt:1}]]]]},
+ muelle:{nombre:"Muelle",titulo:"Reporte SE Muelle 220kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","52H1 (MW)","n",{f:"52H1: {v} MW"}],["mvar","52H1 (Mvar)","n",{f:"52H1: {v} Mvar"}]]],
+  ["Tensión de barra",[["v1","Barra alta (kV)","n",{f:"{v} kV"}],["v2","Barra media (kV)","n",{f:"{v} kV"}]]],
+  ["Transformador",[["tap","Tap","n",{f:"Tap {v}"}]]],
+  ["Banco de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas."}],["vdc","Tensión (VDC)","n",{f:"{v} VDC"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Se encuentran operativos todos los extintores."}]]],
+  ["Aire acondicionado",[["aa","Estado","a",{q:"Operativo sin alarmas"}]]],
+  ["Switchgear GIS 671-SG-001",[["reles","Relés de protección","a",{q:"Relés de protección / Sin alarmas."}]]],
+  ["Bancos de condensadores",[["bc","671-BC-001","t",{f:"671-BC-001 {v}",q:"etapa 1 y 2 en servicio."}],["cd","671-CD-002","t",{f:"671-CD-002 {v}",q:"abierto operativo."}]]],
+  ["671-UP-001",[["up","Estado","a",{q:"Sin falla y operativo"}]]],
+  ["Gabinete de seguridad",[["gab","Estado","a"]]],
+  ["Orden y aseo",[["aseo","Estado","a",{q:"Sin observaciones"}]]],
+  ["Gabinetes de comunicación",[["com","Estado","t",{q:"Operativos"}]]],
+  ["Observaciones",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ otro:{nombre:"Pegar texto",cards:[
+  [null,[["titulo","Título del reporte","t"],["texto","Pega aquí el reporte completo","a",{rows:14}]]]]}
+};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-const fdate=s=>s?s.split("-").reverse().join("-"):"";
-const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}}};
-
-const data={inspecciones:{},equipos:{}};
-let db=null,assets=null,downloads=null,cur=null,saveMsg="",timer=0,chain=Promise.resolve(),filter="",armed="";
-const use=n=>window.claude?.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-
-const ready=(async()=>{
-  db=await use("db");
-  if(!db){for(const c in data)data[c]=ls.get("gen_"+c)||{};render();return}
-  await Promise.all(Object.keys(data).map(c=>new Promise(res=>{
-    const t=setTimeout(res,10000);
-    db.collection(c).onSnapshot(s=>{const o={};s.docs.forEach(d=>o[d.id]=d.data());data[c]=o;clearTimeout(t);res();if(!location.hash.startsWith("#i-")&&!$("#eqform"))render()},
-      ()=>{clearTimeout(t);res();status("No se pudieron cargar los datos. Vuelve a abrir la app.")});
-  })));
-  render();
-})();
-const photos={};
-const idb=new Promise((ok,no)=>{const r=indexedDB.open("generadores",1);r.onupgradeneeded=()=>r.result.createObjectStore("fotos");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const putPhoto=(id,v)=>idb.then(d=>new Promise((ok,no)=>{const t=d.transaction("fotos","readwrite");t.objectStore("fotos").put(v,id);t.oncomplete=()=>{photos[id]=v;ok()};t.onabort=t.onerror=()=>no(t.error)}));
-const toDataURL=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-const photoSrc=id=>photos[id]||"";
-idb.then(d=>{const r=d.transaction("fotos").objectStore("fotos").openCursor();r.onsuccess=()=>{const c=r.result;if(c){photos[c.key]=c.value;c.continue()}else{assets={upload:async b=>{const id=uid();await putPhoto(id,await toDataURL(b));return{id}}};if(location.hash.startsWith("#i-"))render()}}}).catch(()=>{});
-navigator.storage?.persist?.();
-
-function toast(m){let t=$("#toast");if(!t){t=document.createElement("div");t.id="toast";t.setAttribute("role","alert");document.body.append(t)}t.textContent=m;t.hidden=false;clearTimeout(t._h);t._h=setTimeout(()=>t.hidden=true,5000)}
-function status(m){saveMsg=m;const e=$("#save");if(e)e.textContent=m}
-function write(col,id,obj){ // obj null = borrar. Escrituras en serie.
-  const copy=obj&&JSON.parse(JSON.stringify(obj));
-  if(copy)data[col][id]=copy;else delete data[col][id];
-  chain=chain.then(async()=>{
-    await ready;
-    if(copy)data[col][id]=copy;else delete data[col][id];
-    if(db){const r=db.doc(col+"/"+id);copy?await r.set(copy):await r.delete();status("Guardado")}
-    else status(ls.set("gen_"+col,data[col])?"Guardado solo en este dispositivo":"No se pudo guardar");
-  }).catch(()=>status("No se pudo guardar. Revisa tu conexión o tus permisos."));
-  return chain;
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast("No se pudo guardar en este teléfono");return false}};
+const hoy=()=>new Date().toLocaleDateString("sv");
+const fdate=s=>String(s||"").split("-").reverse().join("-");
+let timer;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,5000)}
+const campos=t=>TPL[t].cards.flatMap(c=>c[1]);
+function blank(t){const v={};campos(t).forEach(([id,,tipo,o])=>v[id]=tipo==="d"?hoy():o?.def||"");return{id:Date.now().toString(36),t,v,por:get("se_por","")}}
+function normal(x){ // convierte registros de la versión anterior
+  if(x.v)return x;const v={mw:x.mw,eq:x.eq,tap:x.tap,v1:x.v1,v2:x.v2,obs:x.obs};
+  [["rel","Relés sin alarmas"],["bat","Sala baterías sin novedad."],["fil","Sala de filtros sin novedades."]].forEach(([k,ok])=>v[k]=x.est?.[k]==="ok"?ok:x.det?.[k]||"");
+  return{id:x.id,t:"tesoro",v,por:x.por||"",fecha:x.fecha};
 }
-function flush(){if(!timer)return;clearTimeout(timer);timer=0;if(cur)write("inspecciones",cur.id,cur)}
-function dirty(){status("Guardando…");clearTimeout(timer);timer=setTimeout(flush,900)}
-
-function outRange(r,e,v){const g=r[2]?.(e),n=num(v);return g&&n!==null&&(n<g[0]-1e-9||n>g[1]+1e-9)}
-const fr=g=>g?`Referencia: ${+g[0].toFixed(1)} a ${+g[1].toFixed(1)}`:"";
-function summary(x){
-  const st=ITEMS.map(i=>[i,x.checks[i.id]?.s]);
-  const fallas=st.filter(a=>a[1]==="falla"),obs=st.filter(a=>a[1]==="obs"),pend=st.filter(a=>!a[1]);
-  const fuera=READS.filter(r=>outRange(r,x.eq,x.lect[r[0]]));
-  const sug=fallas.some(a=>a[0].crit)?"fs":fallas.length||obs.length||fuera.length?"obs":"ok";
-  return{fallas,obs,pend,fuera,sug};
+const hist=()=>get("se_hist",[]).map(normal);
+let tpl=get("se_tpl","tesoro"),r=get("se_borrador_"+tpl,null)||blank(tpl);
+const lineas=s=>String(s||"").split("\n").map(l=>l.replace(/^\s*[•·]\s*/,"").trim()).filter(Boolean);
+// bloques [título, líneas]: la misma base para el mensaje y el PDF
+function bloques(x){
+  const v=k=>String(x.v[k]||"").trim();
+  if(x.t==="tesoro")return[[null,[`Consumo ${v("mw")}MW`,`${v("eq")} en servicio - TAP ${v("tap")}`,`Tensión Barras ${v("v1")}/${v("v2")} KV`,...lineas(v("rel")),...lineas(v("bat")),...lineas(v("fil")),...(v("obs")?["Observaciones: "+v("obs")]:[])]]];
+  if(x.t==="esperanza")return[
+    ["Potencias generales",[v("mw")+" MW",v("mvar")+" MVAR"]],
+    ["Tensión de barra",[v("kv1")+" kV",v("kv2")+" kV"]],
+    ["Transformadores",["Tap "+v("tap")]],
+    ["Potencia OXE H9",[v("h9mw")+" MW",v("h9mvar")+" MVAR"]],
+    ["Sala de baterías",lineas(v("bat"))],
+    ["Red contra incendio",lineas(v("inc"))],
+    ["Aire acondicionado",[...lineas(v("aa")),"Temperaturas: "+v("temp")]],
+    ["Switchgear 932SG001",[...lineas(v("sf6")),"Relés de protección / alarmas:",...lineas(v("reles"))]],
+    ["Filtro de armónicos",["Filtro A "+v("fa"),"Filtro B "+v("fb"),"Filtro C "+v("fc")]],
+    ["Tableros auxiliares",lineas(v("tab"))],
+    ["Gabinete de seguridad",lineas(v("gab"))],
+    ...(v("obs")?[["Observaciones",lineas(v("obs"))]]:[])];
+  if(TPL[x.t].titulo)return TPL[x.t].cards.filter(c=>c[0]).map(([t,fs])=>[t,fs.flatMap(([id,,tipo,o={}])=>{
+    let a=v(id);if(!a)return[];
+    if(o.u&&/^-?[\d.,]+$/.test(a))a+=" "+o.u;
+    const l=tipo==="a"?lineas(a):[o.f?o.f.replace("{v}",()=>a):a];
+    return o.h?[o.h,...l]:l;
+  })]).filter(b=>b[1].length);
+  return[[null,String(x.v.texto||"").split("\n")]];
 }
-const resOf=x=>x.resultado||summary(x).sug;
-const pill=x=>x.estado!=="cerrada"?'<span class="pill muted">Borrador</span>':`<span class="pill ${RES[resOf(x)][1]}">${RES[resOf(x)][0]}</span>`;
-
-const ronda=()=>ls.get("gen_ronda")||{ids:[],fin:false,fecha:""};
-const rondaList=()=>ronda().ids.map(i=>data.inspecciones[i]).filter(x=>x&&x.estado==="cerrada");
-function sumarRonda(id){let r=ronda();if(r.fin||r.fecha!==today())r={ids:[],fin:false,fecha:today()};if(!r.ids.includes(id))r.ids.push(id);ls.set("gen_ronda",r)}
-const nEq=n=>n===1?"1 equipo":n+" equipos";
-function cerrarPanel(){$("#panel")?.remove()}
-function panel(){
-  cerrarPanel();if($("#toast"))$("#toast").hidden=true;
-  const l=rondaList(),hechos=new Set(l.map(x=>x.eqId).filter(Boolean));
-  const pend=Object.entries(data.equipos).filter(([id])=>!hechos.has(id)).sort((a,b)=>String(a[1].codigo).localeCompare(String(b[1].codigo)));
-  const p=document.createElement("div");p.id="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Inspección cerrada");
-  p.innerHTML=`<div class="card"><h2>${esc(cur.eq.codigo)}: inspección cerrada</h2><p>Llevas ${nEq(l.length)} en esta ronda.</p>
-  <label>Siguiente generador<select id="sig">${pend.map(([id,q])=>`<option value="${esc(id)}">${esc(q.codigo)}${q.ubicacion?" · "+esc(q.ubicacion):""}</option>`).join("")}<option value="">Otro equipo (ingresar datos)</option></select></label>
-  <button class="primary" data-a="sig">Continuar con el siguiente</button>
-  <button data-a="fin">Terminar y generar PDF (${nEq(l.length)})</button>
-  <button data-a="ver">Volver a esta inspección</button></div>`;
-  document.body.append(p);
+const titulo=x=>TPL[x.t]?.titulo||(x.t==="tesoro"?"SE Tesoro":x.t==="esperanza"?"Reporte S/E Esperanza 220kV":(x.v.titulo||"").trim()||"Reporte de inspección");
+const saludo=()=>{const h=new Date().getHours();return h>=6&&h<12?"Buenos días !!":h>=12&&h<20?"Buenas tardes !!":"Buenas noches !!"};
+function mensaje(x){
+  if(x.t==="otro")return[x.v.titulo,x.v.texto].filter(Boolean).join("\n");
+  const l=x.t==="tesoro"?[saludo(),titulo(x)]:[titulo(x),fdate(x.v.fecha)];
+  bloques(x).forEach(([t,ls])=>{if(t)l.push(t+":");ls.forEach(a=>l.push("•"+a))});
+  return l.join("\n");
 }
-function siguiente(eqId){
-  const prev=cur;cerrarPanel();flush();nueva(eqId);
-  cur.tipo=prev.tipo;cur.fecha=today();cur.inspector=prev.inspector;cur.nombreC=prev.nombreC;
-  if(!eqId){cur.eq.cliente=prev.eq.cliente||"";cur.eq.ubicacion=prev.eq.ubicacion||""}
-  write("inspecciones",cur.id,cur);
+const faltan=()=>campos(r.t).filter(([id,,,o])=>!o?.opt&&!(r.t==="otro"&&id==="titulo")&&!String(r.v[id]||"").trim()).map(([id,et])=>{const c=TPL[r.t].cards.find(c=>c[1].some(f=>f[0]===id));return c[0]&&c[0]!=="Revisiones"?`${c[0]} (${et})`:et});
+function pintar(){
+  $("#tabs").innerHTML=Object.entries(TPL).map(([k,t])=>`<button data-a="tpl" data-k="${k}" aria-pressed="${k===r.t}">${t.nombre}</button>`).join("");
+  const prev=hist().find(x=>x.t===r.t&&x.id!==r.id);
+  $("#form").innerHTML=(prev&&r.t!=="otro"?'<div class="actions"><button data-a="anterior">Copiar textos del último reporte</button></div>':"")+TPL[r.t].cards.map(([t,fs])=>`<div class="card">${t?`<h2 style="margin:0 0 8px">${t}</h2>`:""}${fs.map(([id,et,tipo,o])=>`<label>${et}${tipo==="a"?`<textarea id="f_${id}" data-f="${id}" rows="${o?.rows||3}">${esc(r.v[id])}</textarea>`:`<input id="f_${id}" data-f="${id}" value="${esc(r.v[id])}" ${tipo==="d"?'type="date"':tipo==="n"?'inputmode="text"':""} ${prev&&tipo==="n"?`placeholder="Anterior: ${esc(prev.v[id])}"`:""}>`}</label>${o?.q?`<button class="quick" data-a="q" data-k="${id}">Usar: ${esc(o.q.replace(/\n/g," / "))}</button>`:""}`).join("")}</div>`).join("")+`<div class="card"><label style="margin:0">Realizado por (opcional)<input id="por" autocomplete="name" value="${esc(r.por)}"></label></div>`;
+  actualizar();
 }
-function rondaHtml(){
-  const r=ronda(),n=rondaList().length;if(!n)return"";
-  return `<div class="card safety" style="margin-top:12px"><strong>${r.fin?"Última ronda":"Ronda en curso"}: ${nEq(n)}</strong><div class="muted">${rondaList().map(x=>esc(x.eq.codigo)).join(", ")}</div><p class="row" style="margin-bottom:0"><button class="primary" data-a="pdfronda">Generar PDF de la ronda</button>${r.fin?"":'<button data-a="finronda">Terminar ronda</button>'}</p></div>`;
+function actualizar(){$("#msg").textContent=mensaje(r);set("se_borrador_"+r.t,r);set("se_tpl",r.t)}
+function historial(){
+  const h=hist();
+  $("#hist").innerHTML=h.length?h.slice(0,50).map(x=>`<div class="card row"><div><strong>${esc(titulo(x))}</strong><br><small>${esc(x.fecha)}</small></div><div class="row"><button data-a="ver" data-id="${esc(x.id)}">Abrir</button><button data-a="del" data-id="${esc(x.id)}">Borrar</button></div></div>`).join(""):'<div class="card"><small>Aún no hay reportes.</small></div>';
 }
-function nueva(eqId){
-  const e=data.equipos[eqId];
-  const x={id:uid(),estado:"borrador",fecha:today(),tipo:"Mensual",inspector:ls.get("gen_inspector")||"",eqId:eqId||"",
-    eq:e?{...e}:{vnom:"380",fnom:"50",vbat:"12",comb:"Diésel"},checks:{},lect:{},obs:"",resultado:"",proxima:"",firmaI:"",firmaC:"",nombreC:""};
-  cur=x;write("inspecciones",x.id,x);location.hash="i-"+x.id;
+function guardar(){
+  const h=hist(),prev=h.find(x=>x.id===r.id);
+  r.fecha=prev?.fecha||new Date().toLocaleString("es-CL",{dateStyle:"short",timeStyle:"short"});
+  set("se_hist",[JSON.parse(JSON.stringify(r)),...h.filter(y=>y.id!==r.id)].slice(0,500));historial();
 }
-
-function field(id,label,val,extra=""){return `<label>${label}<input id="${id}" value="${esc(val)}" ${extra}></label>`}
-
-function viewHome(){
-  const all=Object.values(data.inspecciones).sort((a,b)=>(b.fecha+b.id).localeCompare(a.fecha+a.id));
-  const last={};all.filter(x=>x.estado==="cerrada").forEach(x=>{const k=x.eqId||x.eq.codigo;if(k&&!last[k])last[k]=x});
-  const due=Object.values(last).filter(x=>x.proxima&&x.proxima<=today());
-  return `<div class="row" style="margin-top:16px"><button class="primary" data-a="nueva">Nueva inspección</button><button data-a="csv" ${all.length?"":"disabled"}>Exportar historial (CSV)</button></div>
-  ${rondaHtml()}
-  ${due.length?`<div class="card safety" style="margin-top:12px"><strong>Inspecciones vencidas o para hoy</strong>${due.map(x=>`<div>${esc(x.eq.codigo||"Sin código")} · ${fdate(x.proxima)}</div>`).join("")}</div>`:""}
-  <div class="row" style="margin-top:10px"><button data-a="backup">Guardar respaldo</button><label class="btn">Restaurar respaldo<input id="restore" type="file" accept=".json,application/json" hidden></label></div>
-  <p class="hint">Los datos quedan solo en este teléfono. Guarda un respaldo con frecuencia.</p>
-  <h2>Historial</h2><input id="filter" placeholder="Buscar por equipo, cliente o ubicación" aria-label="Buscar" value="${esc(filter)}"><div id="list" style="margin-top:10px">${listHtml()}</div>`;
-}
-function listHtml(){
-  const q=filter.toLowerCase();
-  const l=Object.values(data.inspecciones).filter(x=>[x.eq.codigo,x.eq.cliente,x.eq.ubicacion].join(" ").toLowerCase().includes(q)).sort((a,b)=>(b.fecha+b.id).localeCompare(a.fecha+a.id));
-  if(!l.length)return `<div class="card muted">${q?"No hay resultados para esa búsqueda.":"Aún no hay inspecciones. Toca “Nueva inspección” para registrar la primera."}</div>`;
-  return l.map(x=>`<div class="card row"><div><strong>${esc(x.eq.codigo||"Equipo sin código")}</strong> ${pill(x)}<div class="muted">${fdate(x.fecha)} · ${esc(x.tipo)}${x.eq.cliente?" · "+esc(x.eq.cliente):""}</div></div><button data-a="open" data-id="${esc(x.id)}">Abrir</button></div>`).join("");
-}
-
-function viewEquipos(edit){
-  const l=Object.entries(data.equipos).sort((a,b)=>String(a[1].codigo).localeCompare(String(b[1].codigo)));
-  const e=edit!==undefined?(data.equipos[edit]||{vnom:"380",fnom:"50",vbat:"12",comb:"Diésel"}):null;
-  return `<h2>Equipos</h2>${e?`<form class="card" id="eqform" data-id="${esc(edit)}"><div class="grid">${EQ.map(([k,t])=>field("q_"+k,t,e[k],k==="codigo"?"required":"")).join("")}</div><p class="row"><button class="primary" type="submit">Guardar equipo</button><button type="button" data-a="cancel">Cancelar</button></p></form>`:`<button class="primary" data-a="eqnew">Agregar equipo</button>`}
-  <div style="margin-top:10px">${l.length?l.map(([id,q])=>`<div class="card row"><div><strong>${esc(q.codigo)}</strong><div class="muted">${esc([q.marca,q.modelo,q.kva&&q.kva+" kVA",q.cliente,q.ubicacion].filter(Boolean).join(" · "))}</div></div><div class="row"><button data-a="nueva" data-id="${esc(id)}">Inspeccionar</button><button data-a="eqedit" data-id="${esc(id)}">Editar</button><button class="danger" data-a="eqdel" data-id="${esc(id)}">${armed==="eq"+id?"Confirmar":"Eliminar"}</button></div></div>`).join(""):'<div class="card muted">Registra tus generadores para que sus datos se completen solos en cada inspección.</div>'}</div>`;
-}
-
-const thumbs=ids=>ids.map(f=>`<figure><img src="${esc(photoSrc(f))}" alt="Foto de la inspección"><button data-a="delfoto" data-f="${esc(f)}" aria-label="Quitar foto">×</button></figure>`).join("");
-function itemHtml(it){
-  const c=cur.checks[it.id]||{},show=c.s==="obs"||c.s==="falla"||c.n||c.fotos?.length;
-  return `<div class="item" id="${it.id}"><p>${it.t}${it.crit?'<span class="crit">Crítico</span>':""}</p>
-  <div class="seg">${Object.entries(EST).map(([v,t])=>`<button data-a="set" data-v="${v}" aria-pressed="${c.s===v}">${v==="obs"?"Obs.":t}</button>`).join("")}</div>
-  <div class="extra" ${show?"":"hidden"}><textarea id="n_${it.id}" data-note="${it.id}" placeholder="Describe lo observado y la acción requerida" aria-label="Nota">${esc(c.n)}</textarea>
-  <div class="thumbs">${thumbs(c.fotos||[])}</div>${assets?`<label>Agregar foto<input type="file" accept="image/*" id="f_${it.id}" data-foto="${it.id}"></label>`:'<span class="hint">Las fotos no están disponibles en esta vista.</span>'}</div></div>`;
-}
-const sec=(title,info,body,open,id="")=>`<details ${open?"open":""}><summary>${title}<span ${id?`id="${id}"`:""}>${info}</span></summary><div class="body">${body}</div></details>`;
-const count=i=>{const l=ITEMS.filter(x=>x.i===i);return `${l.filter(x=>cur.checks[x.id]?.s).length}/${l.length}`};
-
-function viewForm(){
-  const x=cur,closed=x.estado==="cerrada",opts=Object.entries(data.equipos);
-  return `<div class="row" style="margin:16px 0 10px"><h2 style="margin:0">${closed?"Informe":"Inspección"}</h2>${pill(x)}</div>
-  <div class="card safety"><strong>Antes de intervenir el equipo:</strong> puede partir solo. Deja el control en OFF, activa la parada de emergencia y bloquea según tu procedimiento. No abras el radiador en caliente. Al terminar, restituye el modo AUTO.</div>
-  <fieldset ${closed?"disabled":""}>
-  ${sec("Equipo y visita","",`${opts.length?`<label>Cargar equipo registrado<select id="pick"><option value="">Elegir…</option>${opts.map(([id,q])=>`<option value="${esc(id)}" ${x.eqId===id?"selected":""}>${esc(q.codigo)}</option>`).join("")}</select></label><p></p>`:""}
-   <div class="grid">${EQ.map(([k,t])=>field("e_"+k,t,x.eq[k],`data-eq="${k}"`)).join("")}
-   ${field("fecha","Fecha",x.fecha,'type="date" data-k="fecha"')}
-   <label>Tipo de inspección<select id="tipo" data-k="tipo">${["Semanal","Mensual","Semestral","Anual","Por falla"].map(t=>`<option ${x.tipo===t?"selected":""}>${t}</option>`).join("")}</select></label>
-   ${field("inspector","Inspector",x.inspector,'data-k="inspector"')}</div>`,true)}
-  ${CHECKS.map(([g],i)=>sec(g,count(i),ITEMS.filter(t=>t.i===i).map(itemHtml).join(""),false,"cnt"+i)).join("")}
-  ${sec("Lecturas","",`<p class="muted">Los rangos son orientativos. Prevalecen los valores del manual del fabricante.</p><div class="grid">${READS.map(r=>`<label class="${outRange(r,x.eq,x.lect[r[0]])?"out":""}">${r[1]}<input id="r_${r[0]}" data-read="${r[0]}" inputmode="decimal" value="${esc(x.lect[r[0]])}"><span class="hint">${fr(r[2]?.(x.eq))}</span></label>`).join("")}</div><p id="carga" class="muted"></p>`)}
-  ${sec("Cierre","",`<div id="resumen"></div>
-   <label>Observaciones generales y trabajos recomendados<textarea id="obs" data-k="obs">${esc(x.obs)}</textarea></label><p></p>
-   <div class="grid"><label>Resultado<select id="resultado" data-k="resultado"><option value="">Automático según checklist</option>${Object.entries(RES).map(([k,v])=>`<option value="${k}" ${x.resultado===k?"selected":""}>${v[0]}</option>`).join("")}</select></label>
-   ${field("proxima","Próxima inspección",x.proxima,'type="date" data-k="proxima"')}
-   ${field("nombreC","Nombre de quien recibe",x.nombreC,'data-k="nombreC"')}</div>
-   ${[["firmaI","Firma del inspector"],["firmaC","Firma de quien recibe"]].map(([k,t])=>`<p><strong>${t}</strong></p><canvas width="360" height="120" data-sign="${k}" aria-label="${t}"></canvas><button data-a="clear" data-k="${k}">Borrar firma</button>`).join("")}`,true)}
-  </fieldset>
-  <p><button class="danger" data-a="del">${armed==="del"?"Confirmar eliminación":"Eliminar inspección"}</button></p>`;
-}
-
-function refresh(){ // actualiza resumen, contadores y rangos sin redibujar
-  if(!cur||!$("#resumen"))return;
-  const s=summary(cur),r=resOf(cur);
-  $("#resumen").innerHTML=`<p><span class="pill ${RES[r][1]}">${RES[r][0]}</span></p><p>${s.fallas.length} fallas · ${s.obs.length} observaciones · ${s.fuera.length} lecturas fuera de rango · ${s.pend.length} ítems pendientes</p>${s.fallas.map(a=>`<div class="bad">Falla: ${a[0].t}</div>`).join("")}${s.fuera.map(a=>`<div class="warn">Fuera de rango: ${a[1]}</div>`).join("")}<p></p>`;
-  CHECKS.forEach((_,i)=>$("#cnt"+i).textContent=count(i));
-  READS.forEach(rd=>{const el=$("#r_"+rd[0]);el.parentElement.classList.toggle("out",outRange(rd,cur.eq,cur.lect[rd[0]]));el.nextElementSibling.textContent=fr(rd[2]?.(cur.eq))});
-  const kw=num(cur.lect.kw),kva=num(cur.eq.kva);
-  $("#carga").textContent=kw!==null&&kva?`Carga aproximada: ${Math.round(kw/(kva*.8)*100)} % (considera factor de potencia 0,8)`:"";
-}
-function signatures(){
-  document.querySelectorAll("canvas[data-sign]").forEach(c=>{
-    const k=c.dataset.sign,g=c.getContext("2d");g.lineWidth=2;g.lineCap="round";g.strokeStyle="#111";
-    if(cur[k]){const i=new Image();i.onload=()=>g.drawImage(i,0,0);i.src=cur[k]}
-    let on=false;const p=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left)*c.width/b.width,(e.clientY-b.top)*c.height/b.height]};
-    c.onpointerdown=e=>{if(cur.estado==="cerrada")return;on=true;c.setPointerCapture(e.pointerId);g.beginPath();g.moveTo(...p(e))};
-    c.onpointermove=e=>{if(on){g.lineTo(...p(e));g.stroke()}};
-    c.onpointerup=c.onpointercancel=()=>{if(on){on=false;cur[k]=c.toDataURL("image/png");dirty()}};
-  });
-}
-
-function render(){
-  const h=location.hash.slice(1),m=$("#main"),bar=$("#bar");
-  const open=[...m.querySelectorAll("details")].map(d=>d.open),was=m.dataset.v,y=scrollY;
-  bar.hidden=true;
-  $("#n-equipos").className=h==="equipos"?"on":"";$("#n-inicio").className=h==="equipos"?"":"on";
-  if(h.startsWith("i-")){
-    const id=h.slice(2);if(!cur||cur.id!==id){const d=data.inspecciones[id];cur=d?JSON.parse(JSON.stringify(d)):null}
-    if(!cur){m.innerHTML='<p class="muted">Buscando la inspección…</p>';ready.then(()=>{if(!data.inspecciones[id])location.hash="inicio"});return}
-    m.innerHTML=viewForm();bar.hidden=false;
-    $("#barin").innerHTML=`<span class="muted" id="save">${esc(saveMsg)}</span><div class="row">${cur.estado==="cerrada"?'<button data-a="reopen">Reabrir</button><button class="primary" data-a="pdf">Descargar PDF</button>':`<button data-a="pdf">Vista PDF</button><button class="primary" data-a="close">${armed==="close"?"Cerrar con pendientes":"Cerrar inspección"}</button>`}</div>`;
-    if(was===h){m.querySelectorAll("details").forEach((d,i)=>d.open=open[i]);scrollTo(0,y)}
-    signatures();refresh();
-  }else m.innerHTML=h==="equipos"?viewEquipos():viewHome();
-  m.dataset.v=h;
-}
-addEventListener("hashchange",()=>{cerrarPanel();flush();armed="";if(!location.hash.startsWith("#i-"))cur=null;render();scrollTo(0,0)});
-
-document.addEventListener("input",e=>{
-  const t=e.target,d=t.dataset;
-  if(t.id==="filter"){filter=t.value;$("#list").innerHTML=listHtml();return}
-  if(!cur||t.closest("#eqform"))return;
-  if(d.eq)cur.eq[d.eq]=t.value;
-  else if(d.read)cur.lect[d.read]=t.value;
-  else if(d.note)(cur.checks[d.note]??={}).n=t.value;
-  else if(d.k){cur[d.k]=t.value;if(d.k==="inspector")ls.set("gen_inspector",t.value)}
-  else return;
-  dirty();refresh();
-});
-document.addEventListener("change",async e=>{
-  const t=e.target;
-  if(t.id==="restore"){if(t.files[0])await restore(t.files[0]);return}
-  if(t.id==="pick"&&data.equipos[t.value]){cur.eqId=t.value;cur.eq={...data.equipos[t.value]};dirty();render();return}
-  const item=t.dataset.foto;if(!item||!t.files[0])return;
-  const target=cur;status("Subiendo foto…");
-  try{
-    const bmp=await createImageBitmap(t.files[0]),k=Math.min(1,1280/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
-    c.width=bmp.width*k;c.height=bmp.height*k;c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
-    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.75));
-    const up=await assets.upload(blob);
-    ((target.checks[item]??={}).fotos??=[]).push(up.id);
-    await write("inspecciones",target.id,target);
-    if(cur===target){const box=$("#"+item+" .thumbs");if(box)box.innerHTML=thumbs(target.checks[item].fotos);t.value=""}
-  }catch{status("No se pudo subir la foto. Intenta de nuevo.")}
-});
-document.addEventListener("submit",e=>{
-  e.preventDefault();const id=e.target.dataset.id||uid(),o={};
-  EQ.forEach(([k])=>o[k]=$("#q_"+k).value.trim());
-  write("equipos",id,o);$("#main").innerHTML=viewEquipos();
-});
-document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-a]");if(!b)return;
-  const a=b.dataset.a,id=b.dataset.id;
-  if(a==="nueva")nueva(id);
-  else if(a==="sig")siguiente($("#sig").value);
-  else if(a==="ver")cerrarPanel();
-  else if(a==="fin"||a==="pdfronda"){b.disabled=true;
-    try{await pdfRonda();if(a==="fin"){ls.set("gen_ronda",{...ronda(),fin:true});cerrarPanel();if(location.hash==="#inicio")render();else location.hash="inicio"}}
-    catch{toast("No se pudo generar el PDF. Intenta de nuevo.")}b.disabled=false}
-  else if(a==="finronda"){ls.set("gen_ronda",{...ronda(),fin:true});render()}
-  else if(a==="open"){cur=null;location.hash="i-"+id}
-  else if(a==="eqnew"){$("#main").innerHTML=viewEquipos("")}
-  else if(a==="eqedit"){$("#main").innerHTML=viewEquipos(id);scrollTo(0,0)}
-  else if(a==="cancel")$("#main").innerHTML=viewEquipos();
-  else if(a==="eqdel"){if(armed!=="eq"+id){armed="eq"+id}else{armed="";write("equipos",id,null)}$("#main").innerHTML=viewEquipos()}
-  else if(a==="set"){const k=b.closest(".item").id,c=cur.checks[k]??={};c.s=c.s===b.dataset.v?"":b.dataset.v;
-    b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===c.s));
-    b.closest(".item").querySelector(".extra").hidden=!(c.s==="obs"||c.s==="falla"||c.n||c.fotos?.length);dirty();refresh()}
-  else if(a==="delfoto"){const k=b.closest(".item").id,c=cur.checks[k];c.fotos=c.fotos.filter(f=>f!==b.dataset.f);b.closest("figure").remove();dirty()}
-  else if(a==="clear"){cur[b.dataset.k]="";const c=$(`canvas[data-sign="${b.dataset.k}"]`);c.getContext("2d").clearRect(0,0,c.width,c.height);dirty()}
-  else if(a==="close"){
-    if(!cur.eq.codigo?.trim()||!cur.inspector.trim()){armed="";toast("Falta el código del equipo o el nombre del inspector (sección Equipo y visita).");return}
-    const p=summary(cur).pend.length;
-    if(p&&armed!=="close"){armed="close";b.textContent="Cerrar con pendientes";toast(`Quedan ${p} ítems sin responder. Toca de nuevo para cerrar igual.`);return}
-    armed="";cur.resultado=resOf(cur);cur.estado="cerrada";sumarRonda(cur.id);dirty();flush();render();panel()}
-  else if(a==="reopen"){cur.estado="borrador";cur.resultado="";dirty();render()}
-  else if(a==="del"){if(armed!=="del"){armed="del";b.textContent="Confirmar eliminación";return}
-    armed="";clearTimeout(timer);timer=0;const k=cur.id;cur=null;write("inspecciones",k,null);location.hash="inicio"}
-  else if(a==="pdf"){b.disabled=true;try{await pdf(cur)}catch(err){status(err?.code==="declined"?"Descarga cancelada.":"No se pudo descargar el PDF desde esta vista.")}b.disabled=false}
-  else if(a==="backup")await backup();
-  else if(a==="csv"){try{await csv()}catch{alertBar(b,"No se pudo descargar")}}
-});
-function alertBar(b,m){b.textContent=m}
-async function save(filename,blob){
-  const file=new File([blob],filename,{type:blob.type});
+const limpio=s=>String(s).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,"-").replace(/•/g,"·").replace(/[^\x20-\xff\n]/g,"");
+async function pdf(){
+  const d=new window.jspdf.jsPDF();
+  d.setFontSize(16);d.text("Inspección de subestación",14,18);
+  d.setFontSize(12);d.text(limpio(titulo(r)),14,26);
+  const base={theme:"grid",styles:{fontSize:10},headStyles:{fillColor:[18,48,71]}};
+  d.autoTable({...base,startY:31,body:[["Fecha",r.v.fecha?fdate(r.v.fecha):r.fecha],["Realizado por",limpio(r.por?.trim()||"-")]],columnStyles:{0:{cellWidth:45}}});
+  bloques(r).forEach(([t,ls])=>d.autoTable({...base,startY:d.lastAutoTable.finalY+4,rowPageBreak:"avoid",head:[[t||"Detalle"]],body:ls.map(a=>[limpio(a)])}));
+  const nombre=`${titulo(r).replace(/\//g,"-").replace(/[^\p{L}\p{N} _-]/gu,"").trim()} ${r.v.fecha||hoy()}.pdf`;
+  const blob=d.output("blob"),file=new File([blob],nombre,{type:"application/pdf"});
   if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[file]})){
     try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}
   }
-  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-async function backup(){
-  await save(`respaldo generadores ${today()}.json`,new Blob([JSON.stringify({...data,fotos:photos})],{type:"application/json"}));
-}
-async function restore(file){
-  try{
-    const o=JSON.parse(await file.text());if(!o.inspecciones||!o.equipos)throw 0;
-    for(const [id,v] of Object.entries(o.fotos||{}))await putPhoto(id,v);
-    for(const c of ["equipos","inspecciones"])for(const [id,v] of Object.entries(o[c]))await write(c,id,v);
-    render();toast("Respaldo restaurado");
-  }catch{toast("Ese archivo no es un respaldo válido")}
-}
-async function csv(){
-  const q=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-  const rows=[["Fecha","Equipo","Cliente","Ubicación","Tipo","Inspector","Estado","Resultado","Fallas","Observaciones","Próxima",...READS.map(r=>r[1])]];
-  Object.values(data.inspecciones).sort((a,b)=>a.fecha.localeCompare(b.fecha)).forEach(x=>{const s=summary(x);rows.push([x.fecha,x.eq.codigo,x.eq.cliente,x.eq.ubicacion,x.tipo,x.inspector,x.estado,RES[resOf(x)][0],s.fallas.length,s.obs.length,x.proxima,...READS.map(r=>x.lect[r[0]])])});
-  await save("historial_inspecciones.csv",new Blob(["\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv"}));
-}
-const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
-async function pintar(d,x){
-  let y=16;
-  const table=o=>{d.autoTable({startY:y,theme:"grid",styles:{fontSize:9},headStyles:{fillColor:[28,42,48]},...o});y=d.lastAutoTable.finalY+6};
-  const space=h=>{if(y+h>285){d.addPage();y=16}};
-  d.setFontSize(16);d.text("Informe de inspección de grupo electrógeno",14,y);y+=7;
-  d.setFontSize(11);d.text(`Resultado: ${RES[resOf(x)][0]}${x.estado==="cerrada"?"":" (BORRADOR)"}`,14,y);y+=4;
-  table({body:[["Fecha",fdate(x.fecha)],["Tipo",x.tipo],["Inspector",x.inspector],...EQ.map(([k,t])=>[t,x.eq[k]||"-"]),["Próxima inspección",fdate(x.proxima)||"-"]]});
-  table({head:[["Sección / ítem","Estado","Nota"]],body:ITEMS.map(i=>{const c=x.checks[i.id]||{};return[`${i.g}: ${i.t}${i.crit?" (crítico)":""}`,EST[c.s]||"Pendiente",c.n||""]}),columnStyles:{0:{cellWidth:95},1:{cellWidth:25}}});
-  table({head:[["Lectura","Valor","Referencia"]],body:READS.filter(r=>x.lect[r[0]]).map(r=>[r[1],x.lect[r[0]]+(outRange(r,x.eq,x.lect[r[0]])?"  FUERA DE RANGO":""),fr(r[2]?.(x.eq)).replace("Referencia: ","")])});
-  table({head:[["Observaciones generales"]],body:[[x.obs||"Sin observaciones."]]});
-  let px=14;
-  for(const i of ITEMS)for(const f of x.checks[i.id]?.fotos||[]){
-    const img=await loadImg(photoSrc(f));if(!img)continue;
-    if(px>140){px=14;y+=72}
-    if(y+72>285){d.addPage();y=16;px=14}
-    const k=Math.min(85/img.width,60/img.height),c=document.createElement("canvas");c.width=img.width;c.height=img.height;c.getContext("2d").drawImage(img,0,0);
-    d.addImage(c.toDataURL("image/jpeg",.8),"JPEG",px,y,img.width*k,img.height*k);
-    d.setFontSize(7);d.text(d.splitTextToSize(i.t,85),px,y+64);px+=92;
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.f)r.v[t.dataset.f]=t.value;else if(t.id==="por"){r.por=t.value;set("se_por",t.value)}else return;actualizar()});
+let armado="";
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const {a,id,k}=b.dataset;
+  if(a==="tpl"){tpl=k;r=get("se_borrador_"+k,null)||blank(k);pintar()}
+  else if(a==="q"){r.v[k]=campos(r.t).find(f=>f[0]===k)[3].q;$("#f_"+k).value=r.v[k];actualizar()}
+  else if(a==="anterior"){const p=hist().find(x=>x.t===r.t&&x.id!==r.id);campos(r.t).forEach(([f,,tipo,o])=>{if(!o?.nocopy&&(tipo==="a"||tipo==="t")&&p.v[f])r.v[f]=p.v[f]});pintar();toast("Textos copiados del "+p.fecha+". Verifica que sigan vigentes.")}
+  else if(a==="pdf"||a==="wa"||a==="copy"){
+    const f=faltan();if(f.length){toast("Falta: "+f.slice(0,4).join(", ")+(f.length>4?` y ${f.length-4} más`:""));return}
+    guardar();
+    if(a==="pdf"){try{await pdf()}catch{toast("No se pudo generar el PDF")}}
+    else if(a==="wa")location.href="https://wa.me/?text="+encodeURIComponent(mensaje(r));
+    else{try{await navigator.clipboard.writeText(mensaje(r));toast("Mensaje copiado")}catch{toast("No se pudo copiar. Mantén presionado el mensaje para copiarlo.")}}
   }
-  if(px>14)y+=74;
-  space(42);d.setFontSize(9);
-  [[x.firmaI,14,"Inspector: "+x.inspector],[x.firmaC,110,"Recibe: "+x.nombreC]].forEach(([f,a,t])=>{if(f)d.addImage(f,"PNG",a,y,75,25);d.line(a,y+27,a+80,y+27);d.text(t,a,y+32)});
-}
-async function pdf(x){
-  const d=new window.jspdf.jsPDF();await pintar(d,x);
-  const name=String(x.eq.codigo||"equipo").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"equipo";
-  await save(`Inspeccion ${name} ${x.fecha}.pdf`,d.output("blob"));status("PDF generado");
-}
-async function pdfRonda(){
-  const l=rondaList();if(!l.length)return;
-  const d=new window.jspdf.jsPDF();
-  d.setFontSize(16);d.text("Resumen de ronda de inspección",14,16);
-  d.setFontSize(11);d.text(`Fecha: ${fdate(l[0].fecha)}   Inspector: ${l[0].inspector}   Equipos: ${l.length}`,14,23);
-  d.autoTable({startY:28,theme:"grid",styles:{fontSize:9},headStyles:{fillColor:[28,42,48]},head:[["Equipo","Cliente / ubicación","Resultado","Fallas","Obs."]],
-    body:l.map(x=>{const s=summary(x);return[x.eq.codigo,[x.eq.cliente,x.eq.ubicacion].filter(Boolean).join(" / "),RES[resOf(x)][0],s.fallas.length,s.obs.length]})});
-  for(const x of l){d.addPage();await pintar(d,x)}
-  await save(`Ronda generadores ${l[0].fecha}.pdf`,d.output("blob"));toast("PDF de la ronda generado");
-}
-window.claude?.hot?.snapshot?.(()=>({filter}));
-filter=window.claude?.hot?.data?.filter||"";
-ready.then(render);
-if(!location.hash.startsWith("#i-"))render();
+  else if(a==="nuevo"){r=blank(r.t);pintar();scrollTo(0,0)}
+  else if(a==="ver"){const x=hist().find(y=>y.id===id);if(x){r=x;tpl=x.t;pintar();scrollTo(0,0)}}
+  else if(a==="del"){if(armado!==id){armado=id;b.textContent="Confirmar";return}armado="";set("se_hist",hist().filter(y=>y.id!==id));historial()}
+  else if(a==="csv"){
+    const q=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const rows=[["Guardado","Reporte","Realizado por","Contenido"],...hist().map(x=>[x.fecha,titulo(x),x.por,mensaje(x)])];
+    const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n")],{type:"text/csv"}));
+    const l=document.createElement("a");l.href=u;l.download="reportes_subestacion.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }
+});
+pintar();historial();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
 </script>
 </body>
