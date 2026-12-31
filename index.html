@@ -63,6 +63,9 @@ summary span{font:600 14px Barlow,sans-serif;color:var(--mute)}
 .safety{border-left:6px solid var(--acc)}
 canvas{width:100%;max-width:360px;aspect-ratio:3/1;background:#fff;border:1px dashed var(--mute);border-radius:8px;touch-action:none;display:block}
 #toast{position:fixed;left:16px;right:16px;bottom:130px;max-width:500px;margin:auto;background:var(--head);color:var(--headink);border-left:6px solid var(--acc);border-radius:8px;padding:14px;font-weight:600;z-index:9}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:8;overflow:auto}
+#panel .card{width:100%;max-width:420px;display:grid;gap:10px;margin:auto}
+#panel h2,#panel p{margin:0}
 .bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 0;z-index:5}
 .bar .wrap{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 fieldset{border:0;padding:0;margin:0;min-width:0}
@@ -160,6 +163,33 @@ function summary(x){
 const resOf=x=>x.resultado||summary(x).sug;
 const pill=x=>x.estado!=="cerrada"?'<span class="pill muted">Borrador</span>':`<span class="pill ${RES[resOf(x)][1]}">${RES[resOf(x)][0]}</span>`;
 
+const ronda=()=>ls.get("gen_ronda")||{ids:[],fin:false,fecha:""};
+const rondaList=()=>ronda().ids.map(i=>data.inspecciones[i]).filter(x=>x&&x.estado==="cerrada");
+function sumarRonda(id){let r=ronda();if(r.fin||r.fecha!==today())r={ids:[],fin:false,fecha:today()};if(!r.ids.includes(id))r.ids.push(id);ls.set("gen_ronda",r)}
+const nEq=n=>n===1?"1 equipo":n+" equipos";
+function cerrarPanel(){$("#panel")?.remove()}
+function panel(){
+  cerrarPanel();if($("#toast"))$("#toast").hidden=true;
+  const l=rondaList(),hechos=new Set(l.map(x=>x.eqId).filter(Boolean));
+  const pend=Object.entries(data.equipos).filter(([id])=>!hechos.has(id)).sort((a,b)=>String(a[1].codigo).localeCompare(String(b[1].codigo)));
+  const p=document.createElement("div");p.id="panel";p.setAttribute("role","dialog");p.setAttribute("aria-modal","true");p.setAttribute("aria-label","Inspección cerrada");
+  p.innerHTML=`<div class="card"><h2>${esc(cur.eq.codigo)}: inspección cerrada</h2><p>Llevas ${nEq(l.length)} en esta ronda.</p>
+  <label>Siguiente generador<select id="sig">${pend.map(([id,q])=>`<option value="${esc(id)}">${esc(q.codigo)}${q.ubicacion?" · "+esc(q.ubicacion):""}</option>`).join("")}<option value="">Otro equipo (ingresar datos)</option></select></label>
+  <button class="primary" data-a="sig">Continuar con el siguiente</button>
+  <button data-a="fin">Terminar y generar PDF (${nEq(l.length)})</button>
+  <button data-a="ver">Volver a esta inspección</button></div>`;
+  document.body.append(p);
+}
+function siguiente(eqId){
+  const prev=cur;cerrarPanel();flush();nueva(eqId);
+  cur.tipo=prev.tipo;cur.fecha=today();cur.inspector=prev.inspector;cur.nombreC=prev.nombreC;
+  if(!eqId){cur.eq.cliente=prev.eq.cliente||"";cur.eq.ubicacion=prev.eq.ubicacion||""}
+  write("inspecciones",cur.id,cur);
+}
+function rondaHtml(){
+  const r=ronda(),n=rondaList().length;if(!n)return"";
+  return `<div class="card safety" style="margin-top:12px"><strong>${r.fin?"Última ronda":"Ronda en curso"}: ${nEq(n)}</strong><div class="muted">${rondaList().map(x=>esc(x.eq.codigo)).join(", ")}</div><p class="row" style="margin-bottom:0"><button class="primary" data-a="pdfronda">Generar PDF de la ronda</button>${r.fin?"":'<button data-a="finronda">Terminar ronda</button>'}</p></div>`;
+}
 function nueva(eqId){
   const e=data.equipos[eqId];
   const x={id:uid(),estado:"borrador",fecha:today(),tipo:"Mensual",inspector:ls.get("gen_inspector")||"",eqId:eqId||"",
@@ -174,6 +204,7 @@ function viewHome(){
   const last={};all.filter(x=>x.estado==="cerrada").forEach(x=>{const k=x.eqId||x.eq.codigo;if(k&&!last[k])last[k]=x});
   const due=Object.values(last).filter(x=>x.proxima&&x.proxima<=today());
   return `<div class="row" style="margin-top:16px"><button class="primary" data-a="nueva">Nueva inspección</button><button data-a="csv" ${all.length?"":"disabled"}>Exportar historial (CSV)</button></div>
+  ${rondaHtml()}
   ${due.length?`<div class="card safety" style="margin-top:12px"><strong>Inspecciones vencidas o para hoy</strong>${due.map(x=>`<div>${esc(x.eq.codigo||"Sin código")} · ${fdate(x.proxima)}</div>`).join("")}</div>`:""}
   <div class="row" style="margin-top:10px"><button data-a="backup">Guardar respaldo</button><label class="btn">Restaurar respaldo<input id="restore" type="file" accept=".json,application/json" hidden></label></div>
   <p class="hint">Los datos quedan solo en este teléfono. Guarda un respaldo con frecuencia.</p>
@@ -261,7 +292,7 @@ function render(){
   }else m.innerHTML=h==="equipos"?viewEquipos():viewHome();
   m.dataset.v=h;
 }
-addEventListener("hashchange",()=>{flush();armed="";if(!location.hash.startsWith("#i-"))cur=null;render();scrollTo(0,0)});
+addEventListener("hashchange",()=>{cerrarPanel();flush();armed="";if(!location.hash.startsWith("#i-"))cur=null;render();scrollTo(0,0)});
 
 document.addEventListener("input",e=>{
   const t=e.target,d=t.dataset;
@@ -299,6 +330,12 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-a]");if(!b)return;
   const a=b.dataset.a,id=b.dataset.id;
   if(a==="nueva")nueva(id);
+  else if(a==="sig")siguiente($("#sig").value);
+  else if(a==="ver")cerrarPanel();
+  else if(a==="fin"||a==="pdfronda"){b.disabled=true;
+    try{await pdfRonda();if(a==="fin"){ls.set("gen_ronda",{...ronda(),fin:true});cerrarPanel();if(location.hash==="#inicio")render();else location.hash="inicio"}}
+    catch{toast("No se pudo generar el PDF. Intenta de nuevo.")}b.disabled=false}
+  else if(a==="finronda"){ls.set("gen_ronda",{...ronda(),fin:true});render()}
   else if(a==="open"){cur=null;location.hash="i-"+id}
   else if(a==="eqnew"){$("#main").innerHTML=viewEquipos("")}
   else if(a==="eqedit"){$("#main").innerHTML=viewEquipos(id);scrollTo(0,0)}
@@ -313,7 +350,7 @@ document.addEventListener("click",async e=>{
     if(!cur.eq.codigo?.trim()||!cur.inspector.trim()){armed="";toast("Falta el código del equipo o el nombre del inspector (sección Equipo y visita).");return}
     const p=summary(cur).pend.length;
     if(p&&armed!=="close"){armed="close";b.textContent="Cerrar con pendientes";toast(`Quedan ${p} ítems sin responder. Toca de nuevo para cerrar igual.`);return}
-    armed="";cur.resultado=resOf(cur);cur.estado="cerrada";dirty();flush();render()}
+    armed="";cur.resultado=resOf(cur);cur.estado="cerrada";sumarRonda(cur.id);dirty();flush();render();panel()}
   else if(a==="reopen"){cur.estado="borrador";cur.resultado="";dirty();render()}
   else if(a==="del"){if(armed!=="del"){armed="del";b.textContent="Confirmar eliminación";return}
     armed="";clearTimeout(timer);timer=0;const k=cur.id;cur=null;write("inspecciones",k,null);location.hash="inicio"}
@@ -347,8 +384,8 @@ async function csv(){
   await save("historial_inspecciones.csv",new Blob(["\ufeff"+rows.map(r=>r.map(q).join(";")).join("\r\n")],{type:"text/csv"}));
 }
 const loadImg=src=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
-async function pdf(x){
-  const d=new window.jspdf.jsPDF(),s=summary(x);let y=16;
+async function pintar(d,x){
+  let y=16;
   const table=o=>{d.autoTable({startY:y,theme:"grid",styles:{fontSize:9},headStyles:{fillColor:[28,42,48]},...o});y=d.lastAutoTable.finalY+6};
   const space=h=>{if(y+h>285){d.addPage();y=16}};
   d.setFontSize(16);d.text("Informe de inspección de grupo electrógeno",14,y);y+=7;
@@ -369,14 +406,27 @@ async function pdf(x){
   if(px>14)y+=74;
   space(42);d.setFontSize(9);
   [[x.firmaI,14,"Inspector: "+x.inspector],[x.firmaC,110,"Recibe: "+x.nombreC]].forEach(([f,a,t])=>{if(f)d.addImage(f,"PNG",a,y,75,25);d.line(a,y+27,a+80,y+27);d.text(t,a,y+32)});
+}
+async function pdf(x){
+  const d=new window.jspdf.jsPDF();await pintar(d,x);
   const name=String(x.eq.codigo||"equipo").replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"equipo";
   await save(`Inspeccion ${name} ${x.fecha}.pdf`,d.output("blob"));status("PDF generado");
+}
+async function pdfRonda(){
+  const l=rondaList();if(!l.length)return;
+  const d=new window.jspdf.jsPDF();
+  d.setFontSize(16);d.text("Resumen de ronda de inspección",14,16);
+  d.setFontSize(11);d.text(`Fecha: ${fdate(l[0].fecha)}   Inspector: ${l[0].inspector}   Equipos: ${l.length}`,14,23);
+  d.autoTable({startY:28,theme:"grid",styles:{fontSize:9},headStyles:{fillColor:[28,42,48]},head:[["Equipo","Cliente / ubicación","Resultado","Fallas","Obs."]],
+    body:l.map(x=>{const s=summary(x);return[x.eq.codigo,[x.eq.cliente,x.eq.ubicacion].filter(Boolean).join(" / "),RES[resOf(x)][0],s.fallas.length,s.obs.length]})});
+  for(const x of l){d.addPage();await pintar(d,x)}
+  await save(`Ronda generadores ${l[0].fecha}.pdf`,d.output("blob"));toast("PDF de la ronda generado");
 }
 window.claude?.hot?.snapshot?.(()=>({filter}));
 filter=window.claude?.hot?.data?.filter||"";
 ready.then(render);
 if(!location.hash.startsWith("#i-"))render();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
 </script>
 </body>
 </html>
