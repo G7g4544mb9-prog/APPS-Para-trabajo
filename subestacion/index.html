@@ -19,6 +19,9 @@ main{max-width:640px;margin:0 auto;padding:0 16px}
 label,.lab{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:10px}
 input,textarea{display:block;width:100%;font:inherit;font-size:17px;padding:11px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tabs button[aria-pressed="true"]{background:#123047;color:#fff;border-color:#f2b705}
+.quick{min-height:36px;font-size:14px;margin:-4px 0 12px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 button{font:600 16px system-ui,sans-serif;min-height:46px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -35,14 +38,9 @@ small{color:var(--mute)}
 <body>
 <header><h1>Reporte de subestación</h1></header>
 <main>
-<div class="card">
-<label>Subestación (SE)<input id="se" list="ses" autocomplete="off"><datalist id="ses"></datalist></label>
-<label>Consumo (MW)<input id="mw" inputmode="decimal"></label>
-<div class="two"><label>Equipo en servicio<input id="eq"></label><label>TAP<input id="tap" inputmode="numeric"></label></div>
-<div class="two"><label>Barra alta (kV)<input id="v1" inputmode="decimal"></label><label>Barra media (kV)<input id="v2" inputmode="decimal"></label></div>
-</div>
-<div class="card" id="estados"></div>
-<div class="card"><label>Realizado por (opcional)<input id="por" autocomplete="name"></label><label style="margin:0">Observaciones adicionales (opcional)<textarea id="obs" rows="3"></textarea></label></div>
+<h2>Elige la subestación</h2>
+<div class="tabs" id="tabs"></div>
+<div id="form"></div>
 <h2>Mensaje</h2>
 <div class="card"><pre id="msg"></pre></div>
 <div class="actions">
@@ -54,87 +52,180 @@ small{color:var(--mute)}
 <h2>Historial</h2>
 <div id="hist"></div>
 <div class="actions"><button data-a="csv">Exportar historial (CSV)</button></div>
-<p><small>El historial se guarda solo en este teléfono.</small></p>
+<p><small>El historial se guarda solo en este teléfono. Se guarda al generar el PDF, enviar o copiar.</small></p>
 </main>
 <div id="toast" role="alert" hidden></div>
 <script src="jspdf.js"></script>
 <script src="autotable.js"></script>
 <script>
 "use strict";
-// [id, nombre, texto sin novedad, texto del botón ok, inicio si hay novedad]
-const ITEMS=[["rel","Relés","Relés sin alarmas","Sin alarmas","Relés con alarmas: "],
-["bat","Sala de baterías","Sala baterías sin novedad.","Sin novedad","Sala baterías con novedad: "],
-["fil","Sala de filtros","Sala de filtros sin novedades.","Sin novedades","Sala de filtros con novedades: "]];
+// campo: [id, etiqueta, tipo (n=número, t=texto, a=varias líneas, d=fecha), opciones]
+const TPL={
+ tesoro:{nombre:"Tesoro",cards:[
+  [null,[["mw","Consumo (MW)","n"],["eq","Equipo en servicio","t",{def:"FH"}],["tap","TAP","n"],["v1","Barra alta (kV)","n"],["v2","Barra media (kV)","n"]]],
+  ["Revisiones",[["rel","Relés","a",{q:"Relés sin alarmas"}],["bat","Sala de baterías","a",{q:"Sala baterías sin novedad."}],["fil","Sala de filtros","a",{q:"Sala de filtros sin novedades."}]]],
+  ["Otros",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ esperanza:{nombre:"Esperanza",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","MW","n"],["mvar","MVAR","n"]]],
+  ["Tensión de barra",[["kv1","Barra alta (kV)","n"],["kv2","Barra media (kV)","n"]]],
+  ["Transformadores",[["tap","Tap","n"]]],
+  ["Potencia OXE H9",[["h9mw","MW","n"],["h9mvar","MVAR","n"]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a"]]],
+  ["Aire acondicionado",[["aa","Equipos","t",{q:"Equipos operativos"}],["temp","Temperaturas (separadas por coma)","n"]]],
+  ["Switchgear 932SG001",[["sf6","Niveles SF6","t",{q:"Niveles SF6 óptimos."}],["reles","Relés de protección / alarmas","a",{q:"Sin alarmas"}]]],
+  ["Filtro de armónicos",[["fa","Filtro A","t",{q:"completo"}],["fb","Filtro B","t",{q:"completo"}],["fc","Filtro C","t",{q:"completo"}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento\nSin alarma."}]]],
+  ["Gabinete de seguridad",[["gab","Estado","a"]]],
+  ["Otros",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ dmc:{nombre:"DMC",titulo:"Reporte S/E DMC 220kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","MW","n",{f:"{v} MW"}],["mvar","MVAR","n",{f:"{v} MVAR"}]]],
+  ["Tensión de barra",[["b1","Barra 1 (kV)","n",{f:"Barra 1: {v} kV"}],["b2","Barra 2 (kV o estado)","n",{f:"Barra 2: {v}",u:"kV",q:"No energizada"}]]],
+  ["Transformador 1",[["t1tap","Tap","n",{f:"Tap {v}"}],["t1ac","Nivel de aceite","t",{q:"Nivel de aceite ok"}],["t1ta","Temperatura aceite (°C)","n",{f:"Temperatura aceite {v} °C"}],["t1td","Temperatura devanado (°C)","n",{f:"Temperatura devanado {v} °C"}],["t1an","Analizador de fase","t",{q:"Analizador de fase, sin alarma."}],["t1ev","Tapcom, eventos","a",{h:"Tapcom eventos:",q:"Sin eventos"}]]],
+  ["Transformador 2",[["t2tap","Tap (opcional)","n",{f:"Tap {v}",opt:1}],["t2ac","Nivel de aceite","t",{q:"Nivel de aceite ok"}],["t2ta","Temperatura aceite (°C)","n",{f:"Temperatura aceite {v} °C"}],["t2td","Temperatura devanado (°C)","n",{f:"Temperatura devanado {v} °C"}],["t2an","Analizador de gases","t",{q:"Analizador de gases, sin alarmas"}]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nFM200 operativo"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Sin alarmas"}]]],
+  ["Aire acondicionado",[["aa","Equipos","t",{q:"Equipos operativos"}],["temp","Temperaturas (una sala por línea)","a",{h:"Temperatura:",nocopy:1}],["sf6","Niveles SF6","t",{q:"Niveles SF6 óptimos."}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento sin alarmas."}]]],
+  ["Gabinete de seguridad S/E",[["gab","Estado","a"]]],
+  ["Observaciones",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ antucoya:{nombre:"Antucoya",titulo:"Reporte SE Antucoya 220/110kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencia general",[["p","P (MW)","n",{f:"P: {v} MW"}],["qq","Q (MVAR)","n",{f:"Q: {v} MVAR"}]]],
+  ["Tensión de barra",[["jt3","JT3 (kV)","n",{f:"JT3: {v} kV"}],["ht3","HT3 (kV)","n",{f:"HT3: {v} kV"}]]],
+  ["Equipos de patio 110kV HT3",[["pr1","Pararrayos","t",{f:"Pararrayos: {v}",q:"OK"}],["est","Estado HT3","t",{f:"HT3: {v}",q:"cerrado"}],["tc","TC","t",{f:"TC: {v}",q:"OK"}],["int","Interruptor HT3","t",{f:"Interruptor HT3: {v}",q:"nivel SF6 normal"}]]],
+  ["Transformador",[["tap","Tap y modo","n",{f:"Tap {v}"}],["vent","Prueba de ventiladores","t",{f:"Prueba ventiladores {v}",q:"s/o"}]]],
+  ["Equipos de patio 220kV JT3",[["pr2","Pararrayos","t",{f:"Pararrayos {v}",q:"OK"}],["hib","Equipo híbrido","a",{q:"Equipo híbrido: niveles normales de SF6 en interruptores y desconectadores (3 polos)"}],["nov","Novedades a monitorear (opcional)","a",{opt:1}]]],
+  ["Generador de servicios auxiliares",[["gen","Prueba y estado","a",{q:"Prueba en manual sin observaciones, queda en automático con breaker cerrado"}],["comb","Nivel de combustible (%)","n",{f:"Nivel de combustible {v}%"}],["genobs","Observación del generador (opcional)","a",{opt:1}]]],
+  ["Sala de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Se encuentra operativa"}]]],
+  ["Cargadores de baterías / sala de baterías",[["vout","Vout (Vcc)","n",{f:"Vout: {v} Vcc"}],["carg","Alarmas","t",{q:"Sin alarmas"}]]],
+  ["Aire acondicionado",[["aa","Estado y temperatura","a",{nocopy:1}]]],
+  ["Relés de protección / alarmas",[["reles","Estado","a",{q:"Sin alarmas"}]]],
+  ["Tableros auxiliares",[["tab","Estado","a",{q:"Todos en funcionamiento sin alarmas."}]]],
+  ["Observaciones",[["obs","Observaciones (opcional)","a",{opt:1}]]]]},
+ muelle:{nombre:"Muelle",titulo:"Reporte SE Muelle 220kV",cards:[
+  [null,[["fecha","Fecha","d"]]],
+  ["Potencias generales",[["mw","52H1 (MW)","n",{f:"52H1: {v} MW"}],["mvar","52H1 (Mvar)","n",{f:"52H1: {v} Mvar"}]]],
+  ["Tensión de barra",[["v1","Barra alta (kV)","n",{f:"{v} kV"}],["v2","Barra media (kV)","n",{f:"{v} kV"}]]],
+  ["Transformador",[["tap","Tap","n",{f:"Tap {v}"}]]],
+  ["Banco de baterías",[["bat","Estado","a",{q:"Banco de baterías operativo.\nCargadores sin alarmas."}],["vdc","Tensión (VDC)","n",{f:"{v} VDC"}]]],
+  ["Red contra incendio",[["inc","Estado (una línea por punto)","a",{q:"Se encuentran operativos todos los extintores."}]]],
+  ["Aire acondicionado",[["aa","Estado","a",{q:"Operativo sin alarmas"}]]],
+  ["Switchgear GIS 671-SG-001",[["reles","Relés de protección","a",{q:"Relés de protección / Sin alarmas."}]]],
+  ["Bancos de condensadores",[["bc","671-BC-001","t",{f:"671-BC-001 {v}",q:"etapa 1 y 2 en servicio."}],["cd","671-CD-002","t",{f:"671-CD-002 {v}",q:"abierto operativo."}]]],
+  ["671-UP-001",[["up","Estado","a",{q:"Sin falla y operativo"}]]],
+  ["Gabinete de seguridad",[["gab","Estado","a"]]],
+  ["Orden y aseo",[["aseo","Estado","a",{q:"Sin observaciones"}]]],
+  ["Gabinetes de comunicación",[["com","Estado","t",{q:"Operativos"}]]],
+  ["Observaciones",[["obs","Observaciones adicionales","a",{opt:1}]]]]},
+ otro:{nombre:"Pegar texto",cards:[
+  [null,[["titulo","Título del reporte","t"],["texto","Pega aquí el reporte completo","a",{rows:14}]]]]}
+};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast("No se pudo guardar en este teléfono");return false}};
-const F=["se","mw","eq","tap","v1","v2","por","obs"];
-const blank=(se="Tesoro",eq="FH")=>({id:Date.now().toString(36),se,eq,por:get("se_por",""),mw:"",tap:"",v1:"",v2:"",obs:"",est:{},det:{}});
-let r=get("se_borrador",null)||blank();
-let timer;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,4000)}
+const hoy=()=>new Date().toLocaleDateString("sv");
+const fdate=s=>String(s||"").split("-").reverse().join("-");
+let timer;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,5000)}
+const campos=t=>TPL[t].cards.flatMap(c=>c[1]);
+function blank(t){const v={};campos(t).forEach(([id,,tipo,o])=>v[id]=tipo==="d"?hoy():o?.def||"");return{id:Date.now().toString(36),t,v,por:get("se_por","")}}
+function normal(x){ // convierte registros de la versión anterior
+  if(x.v)return x;const v={mw:x.mw,eq:x.eq,tap:x.tap,v1:x.v1,v2:x.v2,obs:x.obs};
+  [["rel","Relés sin alarmas"],["bat","Sala baterías sin novedad."],["fil","Sala de filtros sin novedades."]].forEach(([k,ok])=>v[k]=x.est?.[k]==="ok"?ok:x.det?.[k]||"");
+  return{id:x.id,t:"tesoro",v,por:x.por||"",fecha:x.fecha};
+}
+const hist=()=>get("se_hist",[]).map(normal);
+let tpl=get("se_tpl","tesoro"),r=get("se_borrador_"+tpl,null)||blank(tpl);
+const lineas=s=>String(s||"").split("\n").map(l=>l.replace(/^\s*[•·]\s*/,"").trim()).filter(Boolean);
+// bloques [título, líneas]: la misma base para el mensaje y el PDF
+function bloques(x){
+  const v=k=>String(x.v[k]||"").trim();
+  if(x.t==="tesoro")return[[null,[`Consumo ${v("mw")}MW`,`${v("eq")} en servicio - TAP ${v("tap")}`,`Tensión Barras ${v("v1")}/${v("v2")} KV`,...lineas(v("rel")),...lineas(v("bat")),...lineas(v("fil")),...(v("obs")?["Observaciones: "+v("obs")]:[])]]];
+  if(x.t==="esperanza")return[
+    ["Potencias generales",[v("mw")+" MW",v("mvar")+" MVAR"]],
+    ["Tensión de barra",[v("kv1")+" kV",v("kv2")+" kV"]],
+    ["Transformadores",["Tap "+v("tap")]],
+    ["Potencia OXE H9",[v("h9mw")+" MW",v("h9mvar")+" MVAR"]],
+    ["Sala de baterías",lineas(v("bat"))],
+    ["Red contra incendio",lineas(v("inc"))],
+    ["Aire acondicionado",[...lineas(v("aa")),"Temperaturas: "+v("temp")]],
+    ["Switchgear 932SG001",[...lineas(v("sf6")),"Relés de protección / alarmas:",...lineas(v("reles"))]],
+    ["Filtro de armónicos",["Filtro A "+v("fa"),"Filtro B "+v("fb"),"Filtro C "+v("fc")]],
+    ["Tableros auxiliares",lineas(v("tab"))],
+    ["Gabinete de seguridad",lineas(v("gab"))],
+    ...(v("obs")?[["Observaciones",lineas(v("obs"))]]:[])];
+  if(TPL[x.t].titulo)return TPL[x.t].cards.filter(c=>c[0]).map(([t,fs])=>[t,fs.flatMap(([id,,tipo,o={}])=>{
+    let a=v(id);if(!a)return[];
+    if(o.u&&/^-?[\d.,]+$/.test(a))a+=" "+o.u;
+    const l=tipo==="a"?lineas(a):[o.f?o.f.replace("{v}",()=>a):a];
+    return o.h?[o.h,...l]:l;
+  })]).filter(b=>b[1].length);
+  return[[null,String(x.v.texto||"").split("\n")]];
+}
+const titulo=x=>TPL[x.t]?.titulo||(x.t==="tesoro"?"SE Tesoro":x.t==="esperanza"?"Reporte S/E Esperanza 220kV":(x.v.titulo||"").trim()||"Reporte de inspección");
 const saludo=()=>{const h=new Date().getHours();return h>=6&&h<12?"Buenos días !!":h>=12&&h<20?"Buenas tardes !!":"Buenas noches !!"};
 function mensaje(x){
-  const l=[saludo(),"SE "+x.se.trim(),`•Consumo ${x.mw.trim()}MW`,`•${x.eq.trim()} en servicio - TAP ${x.tap.trim()}`,`•Tensión Barras ${x.v1.trim()}/${x.v2.trim()} KV`];
-  ITEMS.forEach(([k,n,ok,,no])=>l.push("•"+(x.est[k]==="ok"?ok:x.est[k]==="no"?no+(x.det[k]||"").trim():n+": (sin revisar)")));
-  if(x.obs.trim())l.push("•Observaciones: "+x.obs.trim());
+  if(x.t==="otro")return[x.v.titulo,x.v.texto].filter(Boolean).join("\n");
+  const l=x.t==="tesoro"?[saludo(),titulo(x)]:[titulo(x),fdate(x.v.fecha)];
+  bloques(x).forEach(([t,ls])=>{if(t)l.push(t+":");ls.forEach(a=>l.push("•"+a))});
   return l.join("\n");
 }
-function faltan(){
-  const f=[["se","subestación"],["mw","consumo"],["eq","equipo"],["tap","TAP"],["v1","tensión alta"],["v2","tensión media"]].filter(([k])=>!r[k].trim()).map(a=>a[1]);
-  ITEMS.forEach(([k,n])=>{if(!r.est[k])f.push(n.toLowerCase());else if(r.est[k]==="no"&&!(r.det[k]||"").trim())f.push("detalle de "+n.toLowerCase())});
-  return f;
-}
+const faltan=()=>campos(r.t).filter(([id,,,o])=>!o?.opt&&!(r.t==="otro"&&id==="titulo")&&!String(r.v[id]||"").trim()).map(([id,et])=>{const c=TPL[r.t].cards.find(c=>c[1].some(f=>f[0]===id));return c[0]&&c[0]!=="Revisiones"?`${c[0]} (${et})`:et});
 function pintar(){
-  F.forEach(k=>$("#"+k).value=r[k]??"");
-  $("#estados").innerHTML=ITEMS.map(([k,n,,okTxt])=>`<div class="lab">${n}</div><div class="seg">${[["ok",okTxt],["no","Con novedad"]].map(([v,t])=>`<button data-a="est" data-k="${k}" data-v="${v}" aria-pressed="${r.est[k]===v}">${t}</button>`).join("")}</div><textarea id="d_${k}" data-det="${k}" rows="2" placeholder="Describe la novedad" aria-label="Novedad en ${n}" ${r.est[k]==="no"?"":"hidden"} style="margin-bottom:12px">${esc(r.det[k])}</textarea>`).join("");
+  $("#tabs").innerHTML=Object.entries(TPL).map(([k,t])=>`<button data-a="tpl" data-k="${k}" aria-pressed="${k===r.t}">${t.nombre}</button>`).join("");
+  const prev=hist().find(x=>x.t===r.t&&x.id!==r.id);
+  $("#form").innerHTML=(prev&&r.t!=="otro"?'<div class="actions"><button data-a="anterior">Copiar textos del último reporte</button></div>':"")+TPL[r.t].cards.map(([t,fs])=>`<div class="card">${t?`<h2 style="margin:0 0 8px">${t}</h2>`:""}${fs.map(([id,et,tipo,o])=>`<label>${et}${tipo==="a"?`<textarea id="f_${id}" data-f="${id}" rows="${o?.rows||3}">${esc(r.v[id])}</textarea>`:`<input id="f_${id}" data-f="${id}" value="${esc(r.v[id])}" ${tipo==="d"?'type="date"':tipo==="n"?'inputmode="text"':""} ${prev&&tipo==="n"?`placeholder="Anterior: ${esc(prev.v[id])}"`:""}>`}</label>${o?.q?`<button class="quick" data-a="q" data-k="${id}">Usar: ${esc(o.q.replace(/\n/g," / "))}</button>`:""}`).join("")}</div>`).join("")+`<div class="card"><label style="margin:0">Realizado por (opcional)<input id="por" autocomplete="name" value="${esc(r.por)}"></label></div>`;
   actualizar();
 }
-function actualizar(){$("#msg").textContent=mensaje(r);set("se_borrador",r)}
+function actualizar(){$("#msg").textContent=mensaje(r);set("se_borrador_"+r.t,r);set("se_tpl",r.t)}
 function historial(){
-  const h=get("se_hist",[]);
-  $("#ses").innerHTML=[...new Set(["Tesoro",...h.map(x=>x.se)])].map(s=>`<option value="${esc(s)}">`).join("");
-  $("#hist").innerHTML=h.length?h.slice(0,50).map(x=>`<div class="card row"><div><strong>SE ${esc(x.se)}</strong><br><small>${esc(x.fecha)} · ${esc(x.mw)} MW · TAP ${esc(x.tap)}</small></div><div class="row"><button data-a="ver" data-id="${esc(x.id)}">Abrir</button><button data-a="del" data-id="${esc(x.id)}">Borrar</button></div></div>`).join(""):'<div class="card"><small>Aún no hay reportes. Se guardan al generar el PDF, enviar o copiar.</small></div>';
+  const h=hist();
+  $("#hist").innerHTML=h.length?h.slice(0,50).map(x=>`<div class="card row"><div><strong>${esc(titulo(x))}</strong><br><small>${esc(x.fecha)}</small></div><div class="row"><button data-a="ver" data-id="${esc(x.id)}">Abrir</button><button data-a="del" data-id="${esc(x.id)}">Borrar</button></div></div>`).join(""):'<div class="card"><small>Aún no hay reportes.</small></div>';
 }
 function guardar(){
-  const h=get("se_hist",[]),prev=h.find(x=>x.id===r.id);
-  const x={...r,fecha:prev?.fecha||new Date().toLocaleString("es-CL",{dateStyle:"short",timeStyle:"short"}),texto:mensaje(r)};
-  set("se_hist",[x,...h.filter(y=>y.id!==r.id)].slice(0,500));historial();
+  const h=hist(),prev=h.find(x=>x.id===r.id);
+  r.fecha=prev?.fecha||new Date().toLocaleString("es-CL",{dateStyle:"short",timeStyle:"short"});
+  set("se_hist",[JSON.parse(JSON.stringify(r)),...h.filter(y=>y.id!==r.id)].slice(0,500));historial();
 }
+const limpio=s=>String(s).replace(/[“”]/g,'"').replace(/[‘’]/g,"'").replace(/[–—]/g,"-").replace(/•/g,"·").replace(/[^\x20-\xff\n]/g,"");
 async function pdf(){
-  const x=get("se_hist",[]).find(y=>y.id===r.id),d=new window.jspdf.jsPDF();
+  const d=new window.jspdf.jsPDF();
   d.setFontSize(16);d.text("Inspección de subestación",14,18);
-  d.setFontSize(12);d.text(`SE ${r.se.trim()}`,14,26);
-  const estado=(k)=>r.est[k]==="ok"?["Sin novedad",""]:["CON NOVEDAD",r.det[k].trim()];
+  d.setFontSize(12);d.text(limpio(titulo(r)),14,26);
   const base={theme:"grid",styles:{fontSize:10},headStyles:{fillColor:[18,48,71]}};
-  d.autoTable({...base,startY:32,body:[["Fecha y hora",x.fecha],["Realizado por",r.por?.trim()||"-"]],columnStyles:{0:{cellWidth:55}}});
-  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Medición","Valor"]],body:[["Consumo",r.mw.trim()+" MW"],[r.eq.trim()+" en servicio","TAP "+r.tap.trim()],["Tensión barras",`${r.v1.trim()}/${r.v2.trim()} kV`]],columnStyles:{0:{cellWidth:55}}});
-  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Revisión","Estado","Detalle"]],body:ITEMS.map(([k,n])=>[n,...estado(k)]),columnStyles:{0:{cellWidth:55},1:{cellWidth:35}}});
-  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Observaciones"]],body:[[r.obs.trim()||"Sin observaciones."]]});
-  const nombre=`Inspeccion SE ${r.se.replace(/[^\p{L}\p{N} _-]/gu,"").trim()} ${new Date().toLocaleDateString("sv")}.pdf`;
+  d.autoTable({...base,startY:31,body:[["Fecha",r.v.fecha?fdate(r.v.fecha):r.fecha],["Realizado por",limpio(r.por?.trim()||"-")]],columnStyles:{0:{cellWidth:45}}});
+  bloques(r).forEach(([t,ls])=>d.autoTable({...base,startY:d.lastAutoTable.finalY+4,rowPageBreak:"avoid",head:[[t||"Detalle"]],body:ls.map(a=>[limpio(a)])}));
+  const nombre=`${titulo(r).replace(/\//g,"-").replace(/[^\p{L}\p{N} _-]/gu,"").trim()} ${r.v.fecha||hoy()}.pdf`;
   const blob=d.output("blob"),file=new File([blob],nombre,{type:"application/pdf"});
   if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[file]})){
     try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}
   }
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
 }
-document.addEventListener("input",e=>{const t=e.target;if(F.includes(t.id)){r[t.id]=t.value;if(t.id==="por")set("se_por",t.value)}else if(t.dataset.det)r.det[t.dataset.det]=t.value;else return;actualizar()});
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.f)r.v[t.dataset.f]=t.value;else if(t.id==="por"){r.por=t.value;set("se_por",t.value)}else return;actualizar()});
 let armado="";
 document.addEventListener("click",async e=>{
-  const b=e.target.closest("[data-a]");if(!b)return;const {a,id,k,v}=b.dataset;
-  if(a==="est"){r.est[k]=v;pintar();return}
-  if(a==="pdf"){const f=faltan();if(f.length){toast("Falta: "+f.join(", "));return}guardar();try{await pdf()}catch{toast("No se pudo generar el PDF")}return}
-  if(a==="wa"||a==="copy"){
-    const f=faltan();if(f.length){toast("Falta: "+f.join(", "));return}
-    if(a==="wa"){guardar();location.href="https://wa.me/?text="+encodeURIComponent(mensaje(r))}
-    else{try{await navigator.clipboard.writeText(mensaje(r));guardar();toast("Mensaje copiado")}catch{toast("No se pudo copiar. Mantén presionado el mensaje para copiarlo.")}}
+  const b=e.target.closest("[data-a]");if(!b)return;const {a,id,k}=b.dataset;
+  if(a==="tpl"){tpl=k;r=get("se_borrador_"+k,null)||blank(k);pintar()}
+  else if(a==="q"){r.v[k]=campos(r.t).find(f=>f[0]===k)[3].q;$("#f_"+k).value=r.v[k];actualizar()}
+  else if(a==="anterior"){const p=hist().find(x=>x.t===r.t&&x.id!==r.id);campos(r.t).forEach(([f,,tipo,o])=>{if(!o?.nocopy&&(tipo==="a"||tipo==="t")&&p.v[f])r.v[f]=p.v[f]});pintar();toast("Textos copiados del "+p.fecha+". Verifica que sigan vigentes.")}
+  else if(a==="pdf"||a==="wa"||a==="copy"){
+    const f=faltan();if(f.length){toast("Falta: "+f.slice(0,4).join(", ")+(f.length>4?` y ${f.length-4} más`:""));return}
+    guardar();
+    if(a==="pdf"){try{await pdf()}catch{toast("No se pudo generar el PDF")}}
+    else if(a==="wa")location.href="https://wa.me/?text="+encodeURIComponent(mensaje(r));
+    else{try{await navigator.clipboard.writeText(mensaje(r));toast("Mensaje copiado")}catch{toast("No se pudo copiar. Mantén presionado el mensaje para copiarlo.")}}
   }
-  else if(a==="nuevo"){r=blank(r.se,r.eq);pintar();scrollTo(0,0)}
-  else if(a==="ver"){const x=get("se_hist",[]).find(y=>y.id===id);if(x){r=JSON.parse(JSON.stringify(x));pintar();scrollTo(0,0)}}
-  else if(a==="del"){if(armado!==id){armado=id;b.textContent="Confirmar";return}armado="";set("se_hist",get("se_hist",[]).filter(y=>y.id!==id));historial()}
+  else if(a==="nuevo"){r=blank(r.t);pintar();scrollTo(0,0)}
+  else if(a==="ver"){const x=hist().find(y=>y.id===id);if(x){r=x;tpl=x.t;pintar();scrollTo(0,0)}}
+  else if(a==="del"){if(armado!==id){armado=id;b.textContent="Confirmar";return}armado="";set("se_hist",hist().filter(y=>y.id!==id));historial()}
   else if(a==="csv"){
     const q=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
-    const rows=[["Fecha","SE","Consumo MW","Equipo","TAP","kV alta","kV media","Relés","Sala baterías","Sala filtros","Observaciones"],...get("se_hist",[]).map(x=>[x.fecha,x.se,x.mw,x.eq,x.tap,x.v1,x.v2,...ITEMS.map(([k])=>x.est[k]==="ok"?"Sin novedad":x.det[k]),x.obs])];
+    const rows=[["Guardado","Reporte","Realizado por","Contenido"],...hist().map(x=>[x.fecha,titulo(x),x.por,mensaje(x)])];
     const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n")],{type:"text/csv"}));
     const l=document.createElement("a");l.href=u;l.download="reportes_subestacion.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
   }
