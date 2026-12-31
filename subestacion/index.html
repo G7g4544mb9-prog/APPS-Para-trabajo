@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reporte de subestación</title>
+<meta name="theme-color" content="#123047">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#17232d;--mute:#5a6975;--line:#d2dae1;--acc:#0f6fb5;--ok:#1f7a4a;--bad:#b3261e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#10171d;--card:#19232b;--ink:#e7edf2;--mute:#9babb8;--line:#31404c;--acc:#3b9be0;--ok:#2f9c65;--bad:#d9534a;color-scheme:dark}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding-bottom:32px}
+header{background:#123047;color:#fff;padding:14px 16px;border-bottom:4px solid #f2b705}
+h1{font-size:21px;margin:0 auto;max-width:640px}h2{font-size:18px;margin:22px 0 8px}
+main{max-width:640px;margin:0 auto;padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px}
+label,.lab{display:block;font-size:14px;font-weight:600;color:var(--mute);margin-bottom:10px}
+input,textarea{display:block;width:100%;font:inherit;font-size:17px;padding:11px;margin-top:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+button{font:600 16px system-ui,sans-serif;min-height:46px;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button[aria-pressed="true"]{color:#fff;border-color:transparent}
+.seg button[data-v="ok"][aria-pressed="true"]{background:var(--ok)}
+.seg button[data-v="no"][aria-pressed="true"]{background:var(--bad)}
+.actions{display:grid;gap:8px;margin-top:12px}
+pre{white-space:pre-wrap;word-break:break-word;font:inherit;margin:0}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+small{color:var(--mute)}
+#toast{position:fixed;left:16px;right:16px;bottom:20px;max-width:500px;margin:auto;background:#123047;color:#fff;border-left:6px solid #f2b705;border-radius:8px;padding:14px;font-weight:600}
+</style>
+</head>
+<body>
+<header><h1>Reporte de subestación</h1></header>
+<main>
+<div class="card">
+<label>Subestación (SE)<input id="se" list="ses" autocomplete="off"><datalist id="ses"></datalist></label>
+<label>Consumo (MW)<input id="mw" inputmode="decimal"></label>
+<div class="two"><label>Equipo en servicio<input id="eq"></label><label>TAP<input id="tap" inputmode="numeric"></label></div>
+<div class="two"><label>Barra alta (kV)<input id="v1" inputmode="decimal"></label><label>Barra media (kV)<input id="v2" inputmode="decimal"></label></div>
+</div>
+<div class="card" id="estados"></div>
+<div class="card"><label>Realizado por (opcional)<input id="por" autocomplete="name"></label><label style="margin:0">Observaciones adicionales (opcional)<textarea id="obs" rows="3"></textarea></label></div>
+<h2>Mensaje</h2>
+<div class="card"><pre id="msg"></pre></div>
+<div class="actions">
+<button class="primary" data-a="pdf">Generar PDF</button>
+<button data-a="wa">Enviar por WhatsApp</button>
+<button data-a="copy">Copiar mensaje</button>
+<button data-a="nuevo">Nuevo reporte</button>
+</div>
+<h2>Historial</h2>
+<div id="hist"></div>
+<div class="actions"><button data-a="csv">Exportar historial (CSV)</button></div>
+<p><small>El historial se guarda solo en este teléfono.</small></p>
+</main>
+<div id="toast" role="alert" hidden></div>
+<script src="jspdf.js"></script>
+<script src="autotable.js"></script>
+<script>
+"use strict";
+// [id, nombre, texto sin novedad, texto del botón ok, inicio si hay novedad]
+const ITEMS=[["rel","Relés","Relés sin alarmas","Sin alarmas","Relés con alarmas: "],
+["bat","Sala de baterías","Sala baterías sin novedad.","Sin novedad","Sala baterías con novedad: "],
+["fil","Sala de filtros","Sala de filtros sin novedades.","Sin novedades","Sala de filtros con novedades: "]];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const get=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const set=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast("No se pudo guardar en este teléfono");return false}};
+const F=["se","mw","eq","tap","v1","v2","por","obs"];
+const blank=(se="Tesoro",eq="FH")=>({id:Date.now().toString(36),se,eq,por:get("se_por",""),mw:"",tap:"",v1:"",v2:"",obs:"",est:{},det:{}});
+let r=get("se_borrador",null)||blank();
+let timer;function toast(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(timer);timer=setTimeout(()=>t.hidden=true,4000)}
+const saludo=()=>{const h=new Date().getHours();return h>=6&&h<12?"Buenos días !!":h>=12&&h<20?"Buenas tardes !!":"Buenas noches !!"};
+function mensaje(x){
+  const l=[saludo(),"SE "+x.se.trim(),`•Consumo ${x.mw.trim()}MW`,`•${x.eq.trim()} en servicio - TAP ${x.tap.trim()}`,`•Tensión Barras ${x.v1.trim()}/${x.v2.trim()} KV`];
+  ITEMS.forEach(([k,n,ok,,no])=>l.push("•"+(x.est[k]==="ok"?ok:x.est[k]==="no"?no+(x.det[k]||"").trim():n+": (sin revisar)")));
+  if(x.obs.trim())l.push("•Observaciones: "+x.obs.trim());
+  return l.join("\n");
+}
+function faltan(){
+  const f=[["se","subestación"],["mw","consumo"],["eq","equipo"],["tap","TAP"],["v1","tensión alta"],["v2","tensión media"]].filter(([k])=>!r[k].trim()).map(a=>a[1]);
+  ITEMS.forEach(([k,n])=>{if(!r.est[k])f.push(n.toLowerCase());else if(r.est[k]==="no"&&!(r.det[k]||"").trim())f.push("detalle de "+n.toLowerCase())});
+  return f;
+}
+function pintar(){
+  F.forEach(k=>$("#"+k).value=r[k]??"");
+  $("#estados").innerHTML=ITEMS.map(([k,n,,okTxt])=>`<div class="lab">${n}</div><div class="seg">${[["ok",okTxt],["no","Con novedad"]].map(([v,t])=>`<button data-a="est" data-k="${k}" data-v="${v}" aria-pressed="${r.est[k]===v}">${t}</button>`).join("")}</div><textarea id="d_${k}" data-det="${k}" rows="2" placeholder="Describe la novedad" aria-label="Novedad en ${n}" ${r.est[k]==="no"?"":"hidden"} style="margin-bottom:12px">${esc(r.det[k])}</textarea>`).join("");
+  actualizar();
+}
+function actualizar(){$("#msg").textContent=mensaje(r);set("se_borrador",r)}
+function historial(){
+  const h=get("se_hist",[]);
+  $("#ses").innerHTML=[...new Set(["Tesoro",...h.map(x=>x.se)])].map(s=>`<option value="${esc(s)}">`).join("");
+  $("#hist").innerHTML=h.length?h.slice(0,50).map(x=>`<div class="card row"><div><strong>SE ${esc(x.se)}</strong><br><small>${esc(x.fecha)} · ${esc(x.mw)} MW · TAP ${esc(x.tap)}</small></div><div class="row"><button data-a="ver" data-id="${esc(x.id)}">Abrir</button><button data-a="del" data-id="${esc(x.id)}">Borrar</button></div></div>`).join(""):'<div class="card"><small>Aún no hay reportes. Se guardan al generar el PDF, enviar o copiar.</small></div>';
+}
+function guardar(){
+  const h=get("se_hist",[]),prev=h.find(x=>x.id===r.id);
+  const x={...r,fecha:prev?.fecha||new Date().toLocaleString("es-CL",{dateStyle:"short",timeStyle:"short"}),texto:mensaje(r)};
+  set("se_hist",[x,...h.filter(y=>y.id!==r.id)].slice(0,500));historial();
+}
+async function pdf(){
+  const x=get("se_hist",[]).find(y=>y.id===r.id),d=new window.jspdf.jsPDF();
+  d.setFontSize(16);d.text("Inspección de subestación",14,18);
+  d.setFontSize(12);d.text(`SE ${r.se.trim()}`,14,26);
+  const estado=(k)=>r.est[k]==="ok"?["Sin novedad",""]:["CON NOVEDAD",r.det[k].trim()];
+  const base={theme:"grid",styles:{fontSize:10},headStyles:{fillColor:[18,48,71]}};
+  d.autoTable({...base,startY:32,body:[["Fecha y hora",x.fecha],["Realizado por",r.por?.trim()||"-"]],columnStyles:{0:{cellWidth:55}}});
+  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Medición","Valor"]],body:[["Consumo",r.mw.trim()+" MW"],[r.eq.trim()+" en servicio","TAP "+r.tap.trim()],["Tensión barras",`${r.v1.trim()}/${r.v2.trim()} kV`]],columnStyles:{0:{cellWidth:55}}});
+  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Revisión","Estado","Detalle"]],body:ITEMS.map(([k,n])=>[n,...estado(k)]),columnStyles:{0:{cellWidth:55},1:{cellWidth:35}}});
+  d.autoTable({...base,startY:d.lastAutoTable.finalY+6,head:[["Observaciones"]],body:[[r.obs.trim()||"Sin observaciones."]]});
+  const nombre=`Inspeccion SE ${r.se.replace(/[^\p{L}\p{N} _-]/gu,"").trim()} ${new Date().toLocaleDateString("sv")}.pdf`;
+  const blob=d.output("blob"),file=new File([blob],nombre,{type:"application/pdf"});
+  if(matchMedia("(pointer:coarse)").matches&&navigator.canShare?.({files:[file]})){
+    try{await navigator.share({files:[file]});return}catch(e){if(e.name==="AbortError")return}
+  }
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nombre;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+document.addEventListener("input",e=>{const t=e.target;if(F.includes(t.id)){r[t.id]=t.value;if(t.id==="por")set("se_por",t.value)}else if(t.dataset.det)r.det[t.dataset.det]=t.value;else return;actualizar()});
+let armado="";
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-a]");if(!b)return;const {a,id,k,v}=b.dataset;
+  if(a==="est"){r.est[k]=v;pintar();return}
+  if(a==="pdf"){const f=faltan();if(f.length){toast("Falta: "+f.join(", "));return}guardar();try{await pdf()}catch{toast("No se pudo generar el PDF")}return}
+  if(a==="wa"||a==="copy"){
+    const f=faltan();if(f.length){toast("Falta: "+f.join(", "));return}
+    if(a==="wa"){guardar();location.href="https://wa.me/?text="+encodeURIComponent(mensaje(r))}
+    else{try{await navigator.clipboard.writeText(mensaje(r));guardar();toast("Mensaje copiado")}catch{toast("No se pudo copiar. Mantén presionado el mensaje para copiarlo.")}}
+  }
+  else if(a==="nuevo"){r=blank(r.se,r.eq);pintar();scrollTo(0,0)}
+  else if(a==="ver"){const x=get("se_hist",[]).find(y=>y.id===id);if(x){r=JSON.parse(JSON.stringify(x));pintar();scrollTo(0,0)}}
+  else if(a==="del"){if(armado!==id){armado=id;b.textContent="Confirmar";return}armado="";set("se_hist",get("se_hist",[]).filter(y=>y.id!==id));historial()}
+  else if(a==="csv"){
+    const q=s=>{s=String(s??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+    const rows=[["Fecha","SE","Consumo MW","Equipo","TAP","kV alta","kV media","Relés","Sala baterías","Sala filtros","Observaciones"],...get("se_hist",[]).map(x=>[x.fecha,x.se,x.mw,x.eq,x.tap,x.v1,x.v2,...ITEMS.map(([k])=>x.est[k]==="ok"?"Sin novedad":x.det[k]),x.obs])];
+    const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(a=>a.map(q).join(";")).join("\r\n")],{type:"text/csv"}));
+    const l=document.createElement("a");l.href=u;l.download="reportes_subestacion.csv";l.click();setTimeout(()=>URL.revokeObjectURL(u),60000);
+  }
+});
+pintar();historial();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{updateViaCache:"none"});
+</script>
+</body>
+</html>
